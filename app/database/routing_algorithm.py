@@ -6,16 +6,12 @@ def get_destinations(query):
     buildingName = query.building_name
     address = query.address
     floorNumber = query.floor_number
-    accessibility = query.accessibility
+
+    # We do not use accessibility here since it's done immediatly in the routing algorithm 
+    # accessibility = query.accessibility
+    
     featureType = query.feature_type
     roomDescription = query.room_description
-
-    # Building and adress related things might be there but not relevant rn
-    if buildingName is not None:
-        pass
-
-    if address is not None:
-        pass
 
     # This function needs to filter destinations based on all the query params (structured output)
     if roomNumber is not None:
@@ -34,11 +30,17 @@ def get_destinations(query):
         detail="Could not determine a destination"
     )
 
-
+# This checks whether accessibility is contained within the structured query result
+# If it is none, then there is no accessibility specification and it can be both elevator and stairs
+# If it is true then it is only elevator
+# If it is false then it is only stairs
 def get_accessibility_sql(accessibility_bool):
-    s_accessibility_sql = """ AND WHERE s.acessibility = %(accessibility_bool)s) """
-    ta_accessibility_sql = """ AND WHERE ta.accessibility = %(accessibility_bool)s) """
-    return s_accessibility_sql,ta_accessibility_sql, {"accessibility_bool": accessibility_bool}
+    s_accessibility_sql = """ AND s.accessibility = %(accessibility_bool)s """
+    ta_accessibility_sql = """ AND ta.accessibility = %(accessibility_bool)s """
+
+    return s_accessibility_sql, ta_accessibility_sql, {
+        "accessibility_bool": accessibility_bool
+    }
 
 def get_start_location(startLocation):
     point = startLocation.point
@@ -62,10 +64,12 @@ def get_parameterised_routing_sql(start_location, queryResult):
     destinations_sql, destinations_params = get_destinations(queryResult)
     parameter_list.update(destinations_params)
 
-    accessibility_s, accesibility_ta, accessibility_params = "", "", {}
+    # Accessibility is used in two places in the SQL code that's why we have accessibility s and ta
+    # it has no important meaning other than it is used multiple places
+    accessibility_s, accessibility_ta, accessibility_params = "", "", {}
     accessibility_bool = queryResult.accessibility
     if(accessibility_bool != None):
-            accessibility_s, accesibility_ta, accessibility_params = get_accessibility_sql(accessibility_bool)
+            accessibility_s, accessibility_ta, accessibility_params = get_accessibility_sql(accessibility_bool)
     parameter_list.update(accessibility_params)
 
     return """
@@ -112,7 +116,7 @@ def get_parameterised_routing_sql(start_location, queryResult):
             FROM spatial_join_point_area_trans s
             JOIN spatial_join_point_area_trans t
             ON s.transition_area_id = t.transition_area_id and s.floor_id=t.floor_id
-            WHERE s.id < t.id """ + accessibility_s + """"),
+            WHERE s.id < t.id """ + accessibility_s + """),
         
                 
             nearest_line AS (
@@ -432,6 +436,8 @@ def get_parameterised_routing_sql(start_location, queryResult):
                 FROM transition_point tp
                 JOIN transition_area ta
                     ON ST_Intersects(tp.geom, ta.geom)
+                RIGHT JOIN transition_point p
+                    ON ST_Intersects(p.geom, ta.geom)
                 JOIN LATERAL (
                     SELECT v.id, v.the_geom
                     FROM routing_table_noded_vertices_pgr v
@@ -442,7 +448,9 @@ def get_parameterised_routing_sql(start_location, queryResult):
                 WHERE tp.floor_id = (
                     SELECT floor_id
                     FROM start_location
-                ) """ + accesibility_ta + """
+                ) AND p.floor_id IN (
+                    SELECT floor_id
+                    FROM spatial_join_target_loc_node)""" + accessibility_ta + """
             ),
             
             routes_to_transition_area AS (

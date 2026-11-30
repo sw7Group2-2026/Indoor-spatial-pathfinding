@@ -40,7 +40,7 @@ class RouteRequestBody(BaseModel):
 
 
 db = SupaDatabaseHandler()
-queryHandler = InputInterpreter()
+queryHandler = InputInterpreter(debug = True)
 
 @app.post("/api/route", response_model=RouteResponse)
 def post_route(request: RouteRequestBody) -> RouteResponse:

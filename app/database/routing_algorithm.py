@@ -1,34 +1,61 @@
+# README FOR PARAMETERISED SQL IMPLEMENTATION REMEMBER
+# API ->
+
+# The get destinations function takes the query and conditionally adds filters based on
+# what is received from the interpreter. The reason accessibility is not included in these filters
+# is that it's done separately directly in the routing algorithm, since this has some special conditions
+# that need more specific functionality
 def get_destinations(query):
-    destinations_params = {}
-    destinations_sql = ""
+    room_number_sql = ""
+    building_name_sql = ""
+    address_sql = ""
+    floor_number_sql = ""
+    feature_type_sql = ""
+    room_description_sql = ""
 
-    roomNumber = query.room_number
-    buildingName = query.building_name
-    address = query.address
-    floorNumber = query.floor_number
+    if query.room_number is not None:
+        room_number_sql = " AND room_number = %(room_number)s"
 
-    # We do not use accessibility here since it's done immediatly in the routing algorithm 
-    # accessibility = query.accessibility
-    
-    featureType = query.feature_type
-    roomDescription = query.room_description
+    if query.building_name is not None:
+        building_name_sql = " AND building_name = %(building_name)s"
 
-    # This function needs to filter destinations based on all the query params (structured output)
-    if roomNumber is not None:
-        room_number = {"room_number": roomNumber}
-        destinations_params.update(room_number)
-        destinations_sql = """ 
+    if query.address is not None:
+        address_sql = " AND address = %(address)s"
+
+    if query.floor_number is not None:
+        floor_number_sql = " AND floor_id = %(floor_number)s"
+
+    # Feature type can return multiple values
+    if query.feature_type is not None:
+        feature_type_sql = " OR feature_type = %(feature_type)s"
+
+    # Room description can have multiple
+    if query.room_description is not None:
+        room_description_sql = " OR room_description = %(room_description)s"
+
+    destinations_sql = """
         specific_room AS (
             SELECT indoor_space_id AS id,
-            geom, floor_id FROM indoor_space 
-                WHERE room_number=%(room_number)s),
-        """
-        return destinations_sql,destinations_params
+                   geom, floor_id
+            FROM indoor_space_e
+            WHERE TRUE
+            """ + room_number_sql + \
+                building_name_sql + \
+                address_sql + \
+                floor_number_sql + \
+                feature_type_sql + \
+                room_description_sql + """
+        ),
+    """
 
-    raise HTTPException(
-        status_code=400,
-        detail="Could not determine a destination"
-    )
+    return destinations_sql, {
+        "room_number": query.room_number,
+        "building_name": query.building_name,
+        "address": query.address,
+        "floor_number": query.floor_number,
+        "feature_type": query.feature_type,
+        "room_description": query.room_description
+    }
 
 # This checks whether accessibility is contained within the structured query result
 # If it is none, then there is no accessibility specification and it can be both elevator and stairs

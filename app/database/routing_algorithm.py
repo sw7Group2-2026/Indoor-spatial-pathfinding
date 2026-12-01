@@ -1,5 +1,5 @@
 # README FOR PARAMETERISED SQL IMPLEMENTATION REMEMBER
-# API ->
+# API -> Routing -> LEAFLET
 
 
 # This is a helper function for handling the combination of feature and room description using OR in sql
@@ -75,6 +75,8 @@ def get_destinations(query):
             FROM indoor_space_e r
             LEFT JOIN floor f ON f.floor_id = r.floor_id
             LEFT JOIN building b ON b.building_id = f.building_id
+            LEFT JOIN feature fe ON fe.indoor_space_id = r.indoor_space_id
+            LEFT JOIN feature_type_e ft ON ft.feature_type_id = fe.feature_type_id
             WHERE TRUE
     """ + room_number_sql + building_name_sql + address_sql + floor_number_sql + feature_or_room_sql + """
         ),
@@ -99,24 +101,24 @@ def get_destinations(query):
 def get_accessibility_sql(accessibility_bool):
     s_accessibility_sql = """ AND s.accessibility = %(accessibility_bool)s """
     ta_accessibility_sql = """ AND ta.accessibility = %(accessibility_bool)s """
-
-    return s_accessibility_sql, ta_accessibility_sql, {
-        "accessibility_bool": accessibility_bool
-    }
+    params = {"accessibility_bool": accessibility_bool}
+    return s_accessibility_sql, ta_accessibility_sql,  params
 
 def get_start_location(startLocation):
     point = startLocation.point
     floor = startLocation.floor
-    return """
+    sql = """
     start_location AS (
             SELECT 0 AS id,
             ST_SetSRID(ST_MakePoint(%(start_x)s, %(start_y)s), 25832)
             AS geom, %(start_floor)s as floor_id),
-    """, {
+    """
+    params = {
         "start_x": point[0],
         "start_y": point[1],
         "start_floor": floor
     }
+    return sql, params
 
 
 def get_parameterised_routing_sql(start_location, queryResult):

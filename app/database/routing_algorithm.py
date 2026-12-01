@@ -71,7 +71,7 @@ def get_destinations(query):
     # Left join matches rooms with matching floor id and building id
     destinations_sql = """
         specific_room AS (
-            SELECT r.indoor_space_id AS id, r.geom, r.floor_id
+            SELECT DISTINCT r.indoor_space_id AS id, r.geom, r.floor_id
             FROM indoor_space_e r
             LEFT JOIN floor f ON f.floor_id = r.floor_id
             LEFT JOIN building b ON b.building_id = f.building_id
@@ -514,7 +514,13 @@ def get_parameterised_routing_sql(start_location, queryResult):
                     FROM start_location
                 ) AND p.floor_id IN (
                     SELECT floor_id
-                    FROM spatial_join_target_loc_node)""" + accessibility_ta + """
+                    FROM spatial_join_target_loc_node) AND p.floor_id IN (
+                    SELECT floor_id
+                    FROM floor_restriction where transition_area_id = ta.transition_area_id
+                ) AND tp.floor_id IN (
+                    SELECT floor_id
+                    FROM floor_restriction where transition_area_id = ta.transition_area_id)
+                    """ + accessibility_ta + """
             ),
             
             routes_to_transition_area AS (

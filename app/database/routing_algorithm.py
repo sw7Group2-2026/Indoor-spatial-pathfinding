@@ -71,7 +71,7 @@ def get_destinations(query):
     # Left join matches rooms with matching floor id and building id
     destinations_sql = """
         specific_room AS (
-            SELECT DISTINCT r.indoor_space_id AS id, r.geom, r.floor_id
+            SELECT r.indoor_space_id AS id, r.geom, r.floor_id, 
             FROM indoor_space_e r
             LEFT JOIN floor f ON f.floor_id = r.floor_id
             LEFT JOIN building b ON b.building_id = f.building_id
@@ -514,9 +514,13 @@ def get_parameterised_routing_sql(start_location, queryResult):
                     FROM start_location
                 ) AND p.floor_id IN (
                     SELECT floor_id
-                    FROM spatial_join_target_loc_node) AND p.floor_id IN (
+                    FROM spatial_join_target_loc_node
+                ) AND NOT EXISTS (
+                    SELECT floor_id FROM spatial_join_target_loc_node
+                    EXCEPT
                     SELECT floor_id
-                    FROM floor_restriction where transition_area_id = ta.transition_area_id
+                    FROM floor_restriction
+                    WHERE transition_area_id = ta.transition_area_id
                 ) AND tp.floor_id IN (
                     SELECT floor_id
                     FROM floor_restriction where transition_area_id = ta.transition_area_id)
@@ -571,15 +575,18 @@ def get_parameterised_routing_sql(start_location, queryResult):
             select r.*, s.total_cost from routes_to_transition_area r join shortest_path_transition_area s
             on r.end_vid=s.end_vid ),
 
+           
+            
             routes_from_transition_area AS (
-                SELECT
-                    d.*,
-                    p.start_node AS start_vid,
-                    x.geom,
-                    t.floor_id
+                    SELECT
+                        d.*,
+                        x.geom,
+                        p.floor_id
                     FROM (
                         SELECT
-                            (
+                            t.floor_id,
+
+                            ARRAY(
                                 SELECT DISTINCT v.id
                                 FROM shortest_path_transition_area_geom s
                                 JOIN transition_area ta
@@ -589,27 +596,24 @@ def get_parameterised_routing_sql(start_location, queryResult):
                                 CROSS JOIN LATERAL (
                                     SELECT v.id
                                     FROM routing_table_noded_vertices_pgr v
+                                    WHERE EXISTS (
+                                        SELECT 1
+                                        FROM routing_table_noded rn
+                                        WHERE rn.floor_id = tp.floor_id
+                                        AND (rn.source = v.id OR rn.target = v.id)
+                                    )
                                     ORDER BY v.the_geom <-> tp.geom
                                     LIMIT 1
                                 ) v
-                                WHERE tp.floor_id = (
-                                    SELECT DISTINCT floor_id
-                                    FROM spatial_join_target_loc_node
-                                )
-                                LIMIT 1
-                            ) AS start_node,
-                
-                            (
-                                ARRAY(SELECT node_id
-                                FROM spatial_join_target_loc_node)
-                            ) AS target_node,
-                
-                            (
-                                SELECT DISTINCT floor_id
-                                FROM spatial_join_target_loc_node
-                            ) AS floor_id
+                                WHERE tp.floor_id = t.floor_id
+                            ) AS start_nodes,
+
+                            ARRAY_AGG(DISTINCT t.node_id) AS target_nodes
+
+                        FROM spatial_join_target_loc_node t
+                        GROUP BY t.floor_id
                     ) p
-                
+
                     CROSS JOIN LATERAL pgr_dijkstra(
                         'SELECT
                             rn.id,
@@ -621,19 +625,24 @@ def get_parameterised_routing_sql(start_location, queryResult):
                         WHERE rn.source IS NOT NULL
                         AND rn.target IS NOT NULL
                         AND rn.floor_id = ' || p.floor_id,
-                
-                        p.start_node,
-                        p.target_node,
+
+                        p.start_nodes,
+                        p.target_nodes,
                         TRUE
                     ) d
-                
+
                     INNER JOIN routing_table_noded x
                         ON d.edge = x.id
-                
-                    JOIN spatial_join_target_loc_node t
-                        ON t.node_id = d.end_vid
-            ),
+
+                ),
             
+
+
+
+
+
+
+
         -- shortest path from transtion area to target. Adds additional cost of 10 for using elevatior/stairs
             shortest_path_from_transition_area as (
                 SELECT

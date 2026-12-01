@@ -1,6 +1,40 @@
 # README FOR PARAMETERISED SQL IMPLEMENTATION REMEMBER
 # API ->
 
+
+# This is a helper function for handling the combination of feature and room description using OR in sql
+def get_feature_or_room_description_sql(feature_type_list, room_description_list):
+    # The lists can be empty, therefore we must handle the case of empty lists with the or []
+    feature_types = feature_type_list or []
+    room_descriptions = room_description_list or []
+    sql = ""
+    params = {}
+
+    # Here we use format string to add the enumerated index as a feature type enumeration
+    # Such as if we have 3 feature types, it'd be feature_type_1, feature_type_2 and so on.
+    # These get added as the name as well, such that they can be used for parameterised queries later
+    for i, feature_type in enumerate(feature_types):
+        key = f"feature_type_{i}"
+        sql += f" OR ft.name = %({key})s"
+        params[key] = feature_type
+
+    # Same as before, but for room description.
+    for i, room_description in enumerate(room_descriptions):
+        key = f"room_description_{i}"
+        sql += f" OR r.room_description = %({key})s"
+        params[key] = room_description
+
+    # If there is no room descriptions or feature types it'll just return empty string
+    # Otherwise it returns the full concatenated string
+    # Also here we start the sql with FALSE, such that the OR's can follow
+    # We have for example FALSE or r.room_description = blabla etc.
+    # The false doesn't effect the or's, it's just treated as an additional condition.
+    if sql:
+        sql = " AND (FALSE" + sql + ")"
+
+    return sql, params
+
+
 # The get destinations function takes the query and conditionally adds filters based on
 # what is received from the interpreter. The reason accessibility is not included in these filters
 # is that it's done separately directly in the routing algorithm, since this has some special conditions
@@ -10,52 +44,53 @@ def get_destinations(query):
     building_name_sql = ""
     address_sql = ""
     floor_number_sql = ""
-    feature_type_sql = ""
-    room_description_sql = ""
+    feature_types = query.feature_type
+    room_descriptions = query.room_description
 
+
+    # Should always be there if mentioned
     if query.room_number is not None:
-        room_number_sql = " AND room_number = %(room_number)s"
+        room_number_sql = " AND r.room_number = %(room_number)s"
 
+    # Might be relevant, but if it's there it should be mentioned
     if query.building_name is not None:
-        building_name_sql = " AND building_name = %(building_name)s"
+        building_name_sql = " AND b.building_name = %(building_name)s"
 
+    # Possibly rarely relevant, but can be in the 
     if query.address is not None:
-        address_sql = " AND address = %(address)s"
+        address_sql = " AND b.address = %(address)s"
 
+    # Same as before might not always be super relevant
     if query.floor_number is not None:
-        floor_number_sql = " AND floor_id = %(floor_number)s"
+        floor_number_sql = " AND f.floor_number = %(floor_number)s"
 
-    # Feature type can return multiple values
-    if query.feature_type is not None:
-        feature_type_sql = " OR feature_type = %(feature_type)s"
+    # this uses a helper function for constructing the room description and feature types query
+    # it is used because we need to loop over potentially multiple feature types or room descriptions 
+    feature_or_room_sql, feature_or_room_params = get_feature_or_room_description_sql(feature_types, room_descriptions) 
 
-    # Room description can have multiple
-    if query.room_description is not None:
-        room_description_sql = " OR room_description = %(room_description)s"
-
+    # Left join matches rooms with matching floor id and building id
     destinations_sql = """
         specific_room AS (
-            SELECT indoor_space_id AS id,
-                   geom, floor_id
-            FROM indoor_space_e
+            SELECT r.indoor_space_id AS id, r.geom, r.floor_id
+            FROM indoor_space_e r
+            LEFT JOIN floor f ON f.floor_id = r.floor_id
+            LEFT JOIN building b ON b.building_id = f.building_id
             WHERE TRUE
-            """ + room_number_sql + \
-                building_name_sql + \
-                address_sql + \
-                floor_number_sql + \
-                feature_type_sql + \
-                room_description_sql + """
+    """ + room_number_sql + building_name_sql + address_sql + floor_number_sql + feature_or_room_sql + """
         ),
     """
 
-    return destinations_sql, {
+    # Here we collect the parameters for the parameterised query and afterwards with the update add the additional
+    # params for the feature types and room descriptions
+    params = {
         "room_number": query.room_number,
         "building_name": query.building_name,
         "address": query.address,
-        "floor_number": query.floor_number,
-        "feature_type": query.feature_type,
-        "room_description": query.room_description
+        "floor_number": query.floor_number
     }
+    params.update(feature_or_room_params)
+
+    return destinations_sql, params
 
 # This checks whether accessibility is contained within the structured query result
 # If it is none, then there is no accessibility specification and it can be both elevator and stairs

@@ -71,7 +71,7 @@ def get_destinations(query):
     # Left join matches rooms with matching floor id and building id
     destinations_sql = """
         specific_room AS (
-            SELECT r.indoor_space_id AS id, r.geom, r.floor_id, 
+            SELECT r.indoor_space_id AS id, r.geom, r.floor_id
             FROM indoor_space_e r
             LEFT JOIN floor f ON f.floor_id = r.floor_id
             LEFT JOIN building b ON b.building_id = f.building_id

@@ -17,9 +17,10 @@
 export type Coordinate = [number, number]
 
 export interface Shape {
-    floor: number  
-    kind: 'space' | 'transition'
+    floor: number | null
+    space_type: string | null
     polygon: Coordinate[]
+    transition_area_floor_restriction: number[] | null
 }
 
 export interface MapResponse {
@@ -34,4 +35,9 @@ export interface RouteSegment {
 
 export interface RouteResponse {
     route: RouteSegment[]
+}
+
+export interface PointOnRoute {
+  floor: number
+  point: Coordinate
 }

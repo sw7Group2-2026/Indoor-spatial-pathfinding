@@ -3,8 +3,8 @@ import { MapContainer, TileLayer, Polygon, Polyline } from 'react-leaflet'
 import type { LatLngExpression } from 'leaflet'
 import L from 'leaflet'
 import type { Shape, Coordinate, RouteSegment } from '../../types'
-import { useEffect } from 'react'
 import proj4 from 'proj4'
+import { buildingColours } from '../../building_colours'
 
 type LeafletMapProps = {
   shapes: Shape[]
@@ -25,8 +25,30 @@ export default function LeafletMap({
   )
 
   const transformedShapes = shapes
-    .filter((shape) => shape.kind === 'transition' || shape.floor === selectedFloor)
-    .filter((shape) => Array.isArray(shape.polygon))
+    .filter((shape) => {
+      // If it's an exit area, don't display the polygon
+      if (shape.space_type === 'exit_area') {
+        return false
+      }
+
+      // Returns true means it just shows building on every floor
+      if (shape.space_type === 'building') {
+        return true
+      }
+
+      // This checks if the space has got the floor restrictions, if it does we know its
+      // a transition area. The floor restriction could for example allow a transition area on both floor 2 and 1
+      // or just on floor 1. if the shape's allowed floor is the floor we are currently on in the application,
+      // we render it.
+      const allowedFloors = shape.transition_area_floor_restriction
+      if (allowedFloors !== null) {
+        return allowedFloors.includes(selectedFloor)
+      }
+
+      // Default for floor selection
+      return shape.floor === selectedFloor
+    })
+    .filter((shape) => Array.isArray(shape.polygon) && shape.polygon.length >= 3)
     .map((shape) => ({
       ...shape,
       polygon: shape.polygon.map(([x, y]): Coordinate => {
@@ -34,7 +56,7 @@ export default function LeafletMap({
         return [lat, lng]
       }),
     }))
-    .filter((shape) => shape.polygon.length >= 3)
+    
 
   const points: LatLngExpression[][] = route
     .filter((segment) => segment.floor === selectedFloor)
@@ -45,6 +67,8 @@ export default function LeafletMap({
       })
     )
 
+  // Overriding normal latlng to make more precise polygon smoothing at any zoom level
+  // It was broken with previous zoom lvl
   L.Map.include({
     latLngToLayerPoint(latlng: LatLngExpression) {
       return this.project(L.latLng(latlng))
@@ -76,6 +100,7 @@ export default function LeafletMap({
             noClip={true}
             pathOptions={{
               color: 'blue',
+              fillColor: buildingColours[shape.space_type ?? ''] ?? '#e5e7eb',
               weight: 0.5,
             }}
           />

@@ -15,8 +15,9 @@ app = FastAPI()
 # We allow None value for the shape floor, since a transition area may not have a specific floor so for those unique cases we allow them to pass through for polygon creation
 class Shape(BaseModel):
     floor: int | None
-    kind: Literal["space", "transition"]
+    space_type: str | None
     polygon: list[tuple[float, float]]
+    transition_area_floor_restriction: list[int] | None
 
 # We expect to get a list of these shapes
 class MapResponse(BaseModel):
@@ -40,7 +41,7 @@ class RouteRequestBody(BaseModel):
 
 
 db = SupaDatabaseHandler()
-queryHandler = InputInterpreter(debug = True)
+queryHandler = InputInterpreter()
 
 @app.post("/api/route", response_model=RouteResponse)
 def post_route(request: RouteRequestBody) -> RouteResponse:
@@ -84,38 +85,75 @@ def post_route(request: RouteRequestBody) -> RouteResponse:
 def get_maps():
 
     # Query used to get data
-    # Kind sets extra values on the object of the map response 
+    # This query does two main things
+    # 1.
+    # It selects a tuple consisting of a floor, a space type, a geometry containing polygon data and a
+    # floor restriction array. The idea is that each of these tuples represent an indoor space
+    # 2.
+    # It gets transition areas and treats the name transition as a space type for easier conversion on the frontend
+    # It treats the floor as a zero value, since in this case floor restriction area array will be used
+    # to be able to handle polygons that are on multiple floors, but not all.
+    # This allows us to check a shape if it's got the restriction array either by checking for that or if floor is null.
+    # Also to colour the different transition areas like stair and elevators we check accessibility
+    # If it's true, its elevator, false its stair, none its not transition area.
+    # 3.
+    # Similar to the transition areas. An area which has no floor and no restrictions will be the building outline
+    # and will be considered as such in the frontend
     rows = db.query("""
         SELECT
-            floor_id AS floor,
-            'space' AS kind,
-            ST_AsGeoJSON(geom)::json AS geometry
+            floor_number AS floor,
+            space_type::text AS space_type,
+            ST_AsGeoJSON(geom)::json AS geometry,
+            NULL::integer[] AS transition_area_floor_restriction
         FROM indoor_space
+            JOIN floor ON indoor_space.floor_id = floor.floor_id
+        WHERE geom IS NOT NULL
+
+        UNION ALL
+
+
+        SELECT
+            NULL AS floor,
+            CASE
+                WHEN transition_area.accessibility IS TRUE THEN 'elevator'
+                WHEN transition_area.accessibility IS FALSE THEN 'stairs'
+                ELSE 'transition'
+            END AS space_type,
+            ST_AsGeoJSON(geom)::json AS geometry,
+            ARRAY(
+                SELECT floor.floor_number
+                FROM floor_restriction
+                JOIN floor ON floor_restriction.floor_id = floor.floor_id
+                WHERE floor_restriction.transition_area_id = transition_area.transition_area_id
+                ORDER BY floor.floor_number
+            ) AS transition_area_floor_restriction
+        FROM transition_area
         WHERE geom IS NOT NULL
 
         UNION ALL
 
         SELECT
             NULL AS floor,
-            'transition' AS kind,
-            ST_AsGeoJSON(geom)::json AS geometry
-        FROM transition_area
-        WHERE geom IS NOT NULL;
+            'building' AS space_type,
+            ST_AsGeoJSON(geom)::json AS geometry,
+            NULL::integer[] AS transition_area_floor_restriction
+        FROM building
+        WHERE geom IS NOT NULL
     """)
 
     shapes = []
-
     for row in rows:
-        # Used for entering the nested coordinates inside the geometry object
-        boundary = row["geometry"]["coordinates"][0][0]
-
+        coordinates = row["geometry"]["coordinates"]
+        # This just gets the coordinates for each polygon for its outside edge
+        # Also it removes the last coordinate since it's not required for leaflet and it would break it
+        # Also we access every coordinate this way since all the shapes are multipolygons
+        # we have to index twice to get inside since we are just chaining coordinates
+        boundary = coordinates[0][0]
         shapes.append({
             "floor": row["floor"],
-
-            "kind": row["kind"],
-
-            # This removes the 5th coordinate that closes polygons, since it isn't needed for map visual
+            "space_type": row["space_type"],
             "polygon": boundary[:-1],
+            "transition_area_floor_restriction": row["transition_area_floor_restriction"],
         })
 
     return {"shapes": shapes}

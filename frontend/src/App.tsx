@@ -13,8 +13,8 @@ const floors = [2,1]
 
 // This data below for points is simply for testing to have some base values
 const defaultStartLocation: PointOnRoute = {
-  floor: 1,
-  point: [722900.12, 6172872.71],
+  floor: 2,
+  point: [722826.18, 6172887.49],
 }
 
 const useGpsLocation = false

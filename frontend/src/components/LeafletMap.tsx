@@ -1,10 +1,9 @@
-
 import { MapContainer, TileLayer, Polygon, Polyline } from 'react-leaflet'
 import type { LatLngExpression } from 'leaflet'
 import L from 'leaflet'
-import type { Shape, Coordinate, RouteSegment } from '../../types'
+import type { Shape, Coordinate, RouteSegment } from '@/types'
 import proj4 from 'proj4'
-import { buildingColours } from '../../building_colours'
+import { buildingColours } from '@/building_colours'
 
 type LeafletMapProps = {
   shapes: Shape[]
@@ -45,7 +44,7 @@ export default function LeafletMap({
         return allowedFloors.includes(selectedFloor)
       }
 
-      // Default for floor selection
+      // This is the simple thing that filter a shape based on which floor is selected
       return shape.floor === selectedFloor
     })
     .filter((shape) => Array.isArray(shape.polygon) && shape.polygon.length >= 3)

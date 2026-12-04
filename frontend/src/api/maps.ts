@@ -1,4 +1,4 @@
-import type { MapResponse, PointOnRoute, RouteResponse } from '../../types'
+import type { MapResponse, PointOnRoute, RouteResponse } from '../types'
 
 
 export async function getMaps(): Promise<MapResponse> {

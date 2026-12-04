@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
-import { getMaps, getRoute } from './api/maps'
-import type { Shape } from './api/maps'
-import LeafletMap from './components/LeafletMap'
+import { getMaps, getRoute } from '@/api/maps'
+import type { RouteSegment, Shape } from '@/types'
+import LeafletMap from '@/components/LeafletMap'
 import proj4 from 'proj4'
-import QueryField from './components/QueryField'
-import type { PointOnRoute } from '../types'
+import QueryField from '@/components/QueryField'
+import type { PointOnRoute } from '@/types'
+import MapLegend from '@/components/MapLegend'
 
 const floors = [2,1]
 
@@ -22,7 +23,7 @@ export default function App() {
   const [selectedFloor, setSelectedFloor] = useState(1)
   const [shapes, setShapes] = useState<Shape[]>([])
   const [mapError, setMapError] = useState('')
-  const [route, setRoute] = useState<PointOnRoute[]>([])
+  const [route, setRoute] = useState<RouteSegment[]>([])
 
   // Use effects run after the component (in this case app) first appear
   // I.E this is when they people enter the website. 
@@ -61,6 +62,7 @@ export default function App() {
 
   return (
     <main className="mx-auto max-w-xl p-4">
+      <MapLegend/>
       <div className="relative h-[80dvh] overflow-hidden rounded-xl bg-gray-200">
         <div className="relative z-0 h-full w-full">
           <LeafletMap

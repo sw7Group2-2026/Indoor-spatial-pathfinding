@@ -1,4 +1,4 @@
-import type { PointOnRoute } from "../../types"
+import type { PointOnRoute } from '@/types'
 
 interface QueryFieldProps {
   startLocation: PointOnRoute

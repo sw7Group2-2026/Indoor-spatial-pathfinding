@@ -17,7 +17,7 @@ const defaultStartLocation: PointOnRoute = {
   point: [722900.12, 6172872.71],
 }
 
-const useGpsLocation = false
+const useGpsLocation = true
 
 export default function App() {
   // The first usestate is used to update which current floor is selected. Default value is 1 (floor 1)
@@ -28,6 +28,7 @@ export default function App() {
   const [mapError, setMapError] = useState('')
   const [route, setRoute] = useState<RouteSegment[]>([])
   const [startLocation, setStartLocation] = useState(defaultStartLocation)
+  const [routeStatus, setRouteStatus] = useState('')
 
   // Use effects run after the component (in this case app) first appear
   // I.E this is when they people enter the website. 
@@ -64,14 +65,23 @@ export default function App() {
   }, []);
 
   async function onFindRoute(query: string, start: PointOnRoute) {
-    console.log('Submitting route:', { query, start })
+    setRouteStatus(`Requesting route from floor ${start.floor}…`)
 
     try {
       const { route } = await getRoute(query, start)
-      console.log('Route segments:', route)
       setRoute(route)
+
+      const routeFloors = [...new Set(route.map((segment) => segment.floor))]
+
+      setRouteStatus(
+        route.length === 0
+          ? 'The server returned no route.'
+          : `Got ${route.length} route segments on floor(s) ${routeFloors.join(', ')}.`,
+      )
     } catch (error) {
-      console.error('Could not load route', error)
+      setRouteStatus(
+        error instanceof Error ? error.message : 'Could not load route.',
+      )
     }
   }
   proj4.defs('EPSG25832', "+proj=utm +zone=32 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs +type=crs");
@@ -109,6 +119,9 @@ export default function App() {
         startLocation={startLocation}
         onFindRoute={onFindRoute}
       />
+      <p role="status" className="mt-2 text-sm text-gray-700">
+        {routeStatus}
+      </p>
     </main>
   )
 }

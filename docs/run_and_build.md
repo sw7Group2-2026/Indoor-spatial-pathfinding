@@ -49,8 +49,10 @@ docker compose up --build
 After this you can access the website like normal, but if you want to setup the tunnel connection. Run
 this in a separate terminal. In here you must insert your own mail or a mail used for work:
 
+TEMPORARY WORKING LINK INSERTED. This must be replaced ASAP but is temporary used for testing.
+
 ```bash
-docker run --rm -it cloudflare/cloudflared:latest tunnel --url http://host.docker.internal:5173 --http-host-header localhost --allowed-mail you@example.com
+docker run --rm -it cloudflare/cloudflared:latest tunnel --url http://host.docker.internal:5173 --http-host-header localhost
 ```
 
 This starts up the tunnel. If all goes well you should see at almost the very beginning of the startup a few links. You must click the protected tunnel link which starts with https. EXAMPLE LINK DO NOT USE:

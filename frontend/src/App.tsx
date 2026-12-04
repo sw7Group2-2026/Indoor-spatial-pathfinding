@@ -6,7 +6,7 @@ import proj4 from 'proj4'
 import QueryField from '@/components/QueryField'
 import type { PointOnRoute } from '@/types'
 import MapLegend from '@/components/MapLegend'
-import { getGpsStart } from '@/api/startLocation'
+import { findNearbyStart, getGpsStart } from '@/api/startLocation'
 
 const floors = [2,1]
 
@@ -27,6 +27,7 @@ export default function App() {
   const [shapes, setShapes] = useState<Shape[]>([])
   const [mapError, setMapError] = useState('')
   const [route, setRoute] = useState<RouteSegment[]>([])
+  const [startLocation, setStartLocation] = useState(defaultStartLocation)
 
   // Use effects run after the component (in this case app) first appear
   // I.E this is when they people enter the website. 
@@ -37,12 +38,20 @@ export default function App() {
     async function loadMapData(){
       try {
         // asynch for getting mapdata. Uses gps location if set to true
-        const gpsStart = useGpsLocation
-          ? await getGpsStart(defaultStartLocation.floor)
-          : null
-
-        const mapData = await getMaps(gpsStart)
+        const mapData = await getMaps()
         setShapes(mapData.shapes)
+
+        if (useGpsLocation) {
+          const gpsStart = await getGpsStart(defaultStartLocation.floor)
+
+          if (gpsStart) {
+            const nearbyStart = findNearbyStart(gpsStart, mapData.shapes)
+
+            if (nearbyStart) {
+              setStartLocation(nearbyStart)
+            }
+          }
+        }
       } catch (error){
         setMapError(
           // If it's an existing error type load the message along with it, otherwise
@@ -55,14 +64,16 @@ export default function App() {
   }, []);
 
   async function onFindRoute(query: string, start: PointOnRoute) {
+    console.log('Submitting route:', { query, start })
+
     try {
       const { route } = await getRoute(query, start)
+      console.log('Route segments:', route)
       setRoute(route)
     } catch (error) {
       console.error('Could not load route', error)
     }
   }
-
   proj4.defs('EPSG25832', "+proj=utm +zone=32 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs +type=crs");
 
 
@@ -76,7 +87,7 @@ export default function App() {
             shapes={shapes}
             selectedFloor={selectedFloor}
             route={route}
-            startLocation={defaultStartLocation}
+            startLocation={startLocation}
           />
         </div>
 
@@ -95,7 +106,7 @@ export default function App() {
         </div>
       </div>
       <QueryField
-        startLocation={defaultStartLocation}
+        startLocation={startLocation}
         onFindRoute={onFindRoute}
       />
     </main>

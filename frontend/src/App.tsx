@@ -85,7 +85,6 @@ export default function App() {
         </div>
       </div>
       
-      {/* Temp loading of mapdata untill we get it in properly */}
       <p>{mapError || `Loaded ${shapes.length} shapes`}</p>
       <QueryField
         startLocation={startLocation}

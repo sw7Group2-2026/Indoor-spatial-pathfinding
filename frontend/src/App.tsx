@@ -119,9 +119,6 @@ export default function App() {
         startLocation={startLocation}
         onFindRoute={onFindRoute}
       />
-      <p role="status" className="mt-2 text-sm text-gray-700">
-        {routeStatus}
-      </p>
     </main>
   )
 }

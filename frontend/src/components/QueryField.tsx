@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import type { FormEvent } from 'react'
 import type { PointOnRoute } from '@/types'
 
 interface QueryFieldProps {
@@ -39,7 +38,7 @@ export default function QueryField({
         <span className="mb-2 block">Where do you want to go?</span>
         <input
           name="query"
-          placeholder="Where’s the nearest toilet?"
+          placeholder="Where can i read a book?"
           className="min-h-11 w-full rounded-lg border border-gray-300 px-3"
           required
         />

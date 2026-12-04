@@ -141,17 +141,17 @@ const transformedShapes = shapes
         positions={points}
         pathOptions={{
           color: 'red',
-          weight: 1,
-          opacity: 0.8,
+          weight: 3,
+          opacity: 1,
         }}
       />
       {startLocation.floor === selectedFloor && (
         <CircleMarker
           center={[startLat, startLng]}
-          radius={7}
+          radius={10}
           pathOptions={{
-            color: '#ffffff',
-            weight: 2,
+            color: '#ff0000',
+            weight: 3,
             fillColor: '#dc2626',
             fillOpacity: 1,
           }}

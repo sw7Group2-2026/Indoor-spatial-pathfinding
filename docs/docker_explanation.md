@@ -1,13 +1,10 @@
 # Running with Docker
 
-[← Back to project README](../README.md)
+[← Back to project Run and Build](./run_and_build.md)
 
 ## Docker
 
 This project runs files in docker. This allows us to run python(or any other file with valid setup for it) without needing to have python downloaded on the computer and prevents us from needing to manually download dependencies (libraries) every time we add something new.
-
-Running this requires Docker Desktop, which you must have started before programming. Please download this before starting:
-[Docker Desktop Download Link](https://www.docker.com/products/docker-desktop/)
 
 ## Quick Docker Explanation
 
@@ -29,23 +26,6 @@ below is passed to Python. Without arguments, it runs `main.py`.
 
 Run all commands from the project root, where `compose.yml` is located.
 
-## Build and Run
-
-Build the Python image:
-
-```bash
-docker compose build
-```
-
-Run the application:
-
-```bash
-docker compose run --rm py
-```
-
-This runs `main.py`. The container exits when the program finishes.
-
-`--rm` removes the temporary container after it exits.
 
 ## Running Individual Python Files
 
@@ -105,25 +85,3 @@ Python file changes are available the next time you run a command, without
 rebuilding the image.
 
 Changes to `requirements.txt` or the Dockerfile require a rebuild.
-
-## Running with Compose Up
-
-Build and run the application's default command:
-
-```bash
-docker compose up --build
-```
-
-The container stops once `main.py` finishes. This is expected.
-
-Check service status, including stopped containers:
-
-```bash
-docker compose ps -a
-```
-
-Remove containers created by `docker compose up`:
-
-```bash
-docker compose down
-```

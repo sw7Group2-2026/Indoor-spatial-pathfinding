@@ -23,7 +23,7 @@ export default function App() {
   // The first usestate is used to update which current floor is selected. Default value is 1 (floor 1)
   // Second is used to define the map shapes used for leaflet. This has type Shape array and is empty to start
   // Third usestate is used for storing errors from the map in case the data is all messed up
-  const [selectedFloor, setSelectedFloor] = useState(1)
+  const [selectedFloor, setSelectedFloor] = useState(2)
   const [shapes, setShapes] = useState<Shape[]>([])
   const [mapError, setMapError] = useState('')
   const [route, setRoute] = useState<RouteSegment[]>([])

@@ -35,7 +35,6 @@ export default function QueryField({
         }}
         >
       <label className="block min-w-0 flex-1">
-        <span className="mb-2 block">Where do you want to go?</span>
         <input
           name="query"
           placeholder="Where can i read a book?"

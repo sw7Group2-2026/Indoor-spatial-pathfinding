@@ -1,9 +1,10 @@
-import { MapContainer, TileLayer, Polygon, Polyline, CircleMarker, Pane } from 'react-leaflet'
+import { MapContainer, TileLayer, Polygon, Polyline, CircleMarker, Pane,   Marker } from 'react-leaflet'
 import type { LatLngExpression } from 'leaflet'
 import L from 'leaflet'
 import type { Shape, Coordinate, RouteSegment, PointOnRoute } from '@/types'
 import proj4 from 'proj4'
 import { buildingColours } from '@/building_colours'
+import markerIcon from 'leaflet/dist/images/marker-icon.png'
 
 type LeafletMapProps = {
   shapes: Shape[]
@@ -27,6 +28,16 @@ export default function LeafletMap({
 
   // Convert start position to denmark
   const [startLng, startLat] = proj4('EPSG:25832', 'WGS84', startLocation.point)
+
+  // Since page rerenders each time a route is gotten, these values update as well
+  // Get the last segment of the entire route for desetination
+  const lastSegment = route[route.length - 1]
+  const lastPoint = lastSegment?.points[0]
+  let destination: Coordinate | null = null
+  if (lastPoint) {
+    const [lng, lat] = proj4('EPSG:25832', 'WGS84', lastPoint)
+    destination = [lat, lng]
+  }
 
   const transformedShapes = shapes
     .filter((shape) => {
@@ -70,8 +81,7 @@ export default function LeafletMap({
         )
       ),
     }))
-    
-
+  
   const points: LatLngExpression[][] = route
     .filter((segment) => segment.floor === selectedFloor)
     .map((segment) =>
@@ -90,10 +100,16 @@ export default function LeafletMap({
     },
   })
 
+  const destIcon = L.icon({
+    iconUrl: markerIcon,
+    iconSize: [25, 41],
+    iconAnchor: [12, 41],
+  })
+
   // Leaflet but for react
   return (
     <MapContainer
-      center={[55.650666, 12.541614]}
+      center={[startLat, startLng]}
       zoom={19}
       minZoom={5}
       maxZoom={22}
@@ -111,6 +127,7 @@ export default function LeafletMap({
       <Pane name="stairs-and-elevators" style={{ zIndex: 425 }} />
       <Pane name="routes" style={{ zIndex: 450 }} />
       <Pane name="start-location" style={{ zIndex: 500 }} />
+      <Pane name="destination" style={{zIndex: 650}} />
 
 {transformedShapes.map((shape, index) => (
   <Polygon
@@ -158,6 +175,13 @@ export default function LeafletMap({
           }}
         />
       )}
+    {destination && (
+      <Marker
+        position={destination}
+        icon={destIcon}
+      />
+    )}
+
     </MapContainer>
   )
 }

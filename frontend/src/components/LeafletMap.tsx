@@ -1,7 +1,7 @@
-import { MapContainer, TileLayer, Polygon, Polyline } from 'react-leaflet'
+import { MapContainer, TileLayer, Polygon, Polyline, CircleMarker } from 'react-leaflet'
 import type { LatLngExpression } from 'leaflet'
 import L from 'leaflet'
-import type { Shape, Coordinate, RouteSegment } from '@/types'
+import type { Shape, Coordinate, RouteSegment, PointOnRoute } from '@/types'
 import proj4 from 'proj4'
 import { buildingColours } from '@/building_colours'
 
@@ -9,12 +9,14 @@ type LeafletMapProps = {
   shapes: Shape[]
   selectedFloor: number
   route: RouteSegment[]
+  startLocation: PointOnRoute
 }
 
 export default function LeafletMap({
   shapes,
   selectedFloor,
   route,
+  startLocation,
 }: LeafletMapProps) {
 
 
@@ -22,6 +24,9 @@ export default function LeafletMap({
     'EPSG:25832',
     '+proj=utm +zone=32 +ellps=GRS80 +units=m +no_defs +type=crs'
   )
+
+  // Convert start position to denmark
+  const [startLng, startLat] = proj4('EPSG:25832', 'WGS84', startLocation.point)
 
   const transformedShapes = shapes
     .filter((shape) => {
@@ -112,6 +117,18 @@ export default function LeafletMap({
           opacity: 0.8,
         }}
       />
+      {startLocation.floor === selectedFloor && (
+        <CircleMarker
+          center={[startLat, startLng]}
+          radius={7}
+          pathOptions={{
+            color: '#ffffff',
+            weight: 2,
+            fillColor: '#dc2626',
+            fillOpacity: 1,
+          }}
+        />
+      )}
     </MapContainer>
   )
 }

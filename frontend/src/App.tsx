@@ -69,6 +69,7 @@ export default function App() {
             shapes={shapes}
             selectedFloor={selectedFloor}
             route={route}
+            startLocation={startLocation}
           />
         </div>
 
@@ -86,13 +87,10 @@ export default function App() {
           ))}
         </div>
       </div>
-      
-      <p>{mapError || `Loaded ${shapes.length} shapes`}</p>
       <QueryField
         startLocation={startLocation}
         onFindRoute={onFindRoute}
       />
-      <p>Route points loaded: {route.length}</p>
     </main>
   )
 }

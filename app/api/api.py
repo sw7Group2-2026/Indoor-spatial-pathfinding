@@ -43,6 +43,13 @@ class RouteRequestBody(BaseModel):
 db = SupaDatabaseHandler()
 queryHandler = InputInterpreter()
 
+# I needed this health endpoint to ensure that the frontend only runs when
+# backend is finished, so it tests if backend is done running all it's stuff before
+# it starts up the frontend
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
 @app.post("/api/route", response_model=RouteResponse)
 def post_route(request: RouteRequestBody) -> RouteResponse:
     # BUILD THE ROUTE IN HERE SO HERE IS THE SQL FOR GETTING THE ROUTE

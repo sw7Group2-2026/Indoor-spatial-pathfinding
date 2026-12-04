@@ -28,58 +28,48 @@ export default function LeafletMap({
   // Convert start position to denmark
   const [startLng, startLat] = proj4('EPSG:25832', 'WGS84', startLocation.point)
 
-const transformedShapes = shapes
-  .filter((shape) => {
-    // Don't show exit area
-    if (shape.space_type === 'exit_area') {
-      return false
-    }
+  const transformedShapes = shapes
+    .filter((shape) => {
+      // Don't show exit areas
+      if (shape.space_type === 'exit_area') {
+        return false
+      }
 
-    // Display building regardless of floor
-    if (shape.space_type === 'building') {
-      return true
-    }
+      // Display building regardless of floor
+      if (shape.space_type === 'building') {
+        return true
+      }
 
-    // Check transition area floor restrictions
-    const allowedFloors = shape.transition_area_floor_restriction
-    if (allowedFloors !== null) {
-      return allowedFloors.includes(selectedFloor)
-    }
+      // Check transition area floor restrictions
+      const allowedFloors = shape.transition_area_floor_restriction
+      if (allowedFloors !== null) {
+        return allowedFloors.includes(selectedFloor)
+      }
 
-    // Display shapes on the selected floor
-    return shape.floor === selectedFloor
-  })
-  .filter((shape) =>
-    Array.isArray(shape.polygon) &&
-    (shape.space_type === 'building'
-      ? shape.polygon.length > 0
-      : shape.polygon.length >= 3)
-  )
-  .map((shape) => ({
-    ...shape,
+      // Display shapes on the selected floor
+      return shape.floor === selectedFloor
+    })
+    .filter((shape) =>
+      Array.isArray(shape.polygon) && shape.polygon.length > 0
+    )
+    .map((shape) => ({
+      ...shape,
 
-    // Buildings are MultiPolygons so treat them as
-    polygon: shape.space_type === 'building'
-      ? (shape.polygon as unknown as Coordinate[][][]).map(
-          (polygon) =>
-            polygon.map((ring) =>
-              ring.map(([x, y]): Coordinate => {
-                const [lng, lat] = proj4(
-                  'EPSG:25832', 'WGS84', [x, y]
-                )
-                return [lat, lng]
-              })
+      // Treat all shapes as MultiPolygons
+      polygon: shape.polygon.map((polygon) =>
+        polygon.map((ring) =>
+          ring.map(([x, y]): Coordinate => {
+            const [lng, lat] = proj4(
+              'EPSG:25832',
+              'WGS84',
+              [x, y]
             )
-        )
 
-      // Everything else is a normal polygon
-      : shape.polygon.map(([x, y]): Coordinate => {
-          const [lng, lat] = proj4(
-            'EPSG:25832', 'WGS84', [x, y]
-          )
-          return [lat, lng]
-        }),
-  }))
+            return [lat, lng]
+          })
+        )
+      ),
+    }))
     
 
   const points: LatLngExpression[][] = route
@@ -118,13 +108,22 @@ const transformedShapes = shapes
       />
       <Pane name="buildings" style={{ zIndex: 350 }} />
       <Pane name="spaces" style={{ zIndex: 400 }} />
+      <Pane name="stairs-and-elevators" style={{ zIndex: 425 }} />
       <Pane name="routes" style={{ zIndex: 450 }} />
       <Pane name="start-location" style={{ zIndex: 500 }} />
 
 {transformedShapes.map((shape, index) => (
   <Polygon
-    key={index}
-    pane={shape.space_type === 'building' ? 'buildings' : 'spaces'}
+    key={`${selectedFloor}-${index}`}
+    pane={
+      shape.space_type === 'building'
+        ? 'buildings'
+        : shape.space_type === 'elevator' ||
+          shape.space_type === 'stairs' ||
+          shape.space_type === 'transition'
+            ? 'stairs-and-elevators'
+            : 'spaces'
+    }
     positions={shape.polygon}
     smoothFactor={0}
     noClip={true}
@@ -138,6 +137,7 @@ const transformedShapes = shapes
 ))}
 
       <Polyline
+        pane="routes"
         positions={points}
         pathOptions={{
           color: 'red',
@@ -148,6 +148,7 @@ const transformedShapes = shapes
       {startLocation.floor === selectedFloor && (
         <CircleMarker
           center={[startLat, startLng]}
+          pane="start-location"
           radius={10}
           pathOptions={{
             color: '#ff0000',

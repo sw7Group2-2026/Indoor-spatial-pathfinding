@@ -16,7 +16,7 @@ app = FastAPI()
 class Shape(BaseModel):
     floor: int | None
     space_type: str | None
-    polygon: list[tuple[float, float]] | list[list[list[tuple[float, float]]]]
+    polygon: list[list[list[tuple[float, float]]]]
     transition_area_floor_restriction: list[int] | None
 
 # We expect to get a list of these shapes
@@ -41,7 +41,7 @@ class RouteRequestBody(BaseModel):
 
 
 db = SupaDatabaseHandler()
-queryHandler = InputInterpreter()
+queryHandler = InputInterpreter(debug = True)
 
 # I needed this health endpoint to ensure that the frontend only runs when
 # backend is finished, so it tests if backend is done running all it's stuff before
@@ -156,20 +156,17 @@ def get_maps(
     shapes = []
 
     for row in rows:
-        coordinates = row["geometry"]["coordinates"]
+        geometry = row["geometry"]
+        coordinates = geometry["coordinates"]
 
-        # Preserve multipolygon to fix holes
-        if row["space_type"] == "building":
-            polygon = coordinates
-
-        # Everything else is not treated as one, should be but will fixed later.
-        else:
-            polygon = coordinates[0][0][:-1]
+        # Convert normal polygons to MultiPolygons
+        if geometry["type"] == "Polygon":
+            coordinates = [coordinates]
 
         shapes.append({
             "floor": row["floor"],
             "space_type": row["space_type"],
-            "polygon": polygon,
+            "polygon": coordinates,
             "transition_area_floor_restriction": row["transition_area_floor_restriction"],
         })
 

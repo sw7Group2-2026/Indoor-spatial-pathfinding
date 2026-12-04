@@ -19,7 +19,7 @@ export type Coordinate = [number, number]
 export interface Shape {
     floor: number | null
     space_type: string | null
-    polygon: Coordinate[]
+    polygon: Coordinate[][][]
     transition_area_floor_restriction: number[] | null
 }
 

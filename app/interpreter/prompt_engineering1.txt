@@ -12,13 +12,8 @@ Fields:
 - building_name: A, B, C etc., or null
 - address: street/location address, or null
 - floor_number: single integer floor, or null
-- accessibility: true if elevators are preferred/required or mobility issues/disabilities are mentioned, false ONLY if the user explicitly asks to avoid elevators or take stairs only, otherwise null
+- accessibility: true if elevators are required / stairs avoided, otherwise false
 - attributes: list of strings of descriptive keywords not already in the other fields (no duplicates), or null
-
-ACCESSIBILITY RULES:
-- Set accessibility to true when the user prefers elevators, wants to avoid stairs, or mentions mobility issues, disabilities, wheelchairs, crutches, or difficulty walking (e.g., "gangbesværet", "kørestol", "uden trapper", "tag elevatoren").
-- Set accessibility to false ONLY when the user explicitly requests to avoid elevators or use stairs only (e.g., "use the stairs", "no elevator", "tag trapperne", "ingen elevator").
-- In all other cases (when stairs, elevators, or mobility are not mentioned), accessibility MUST be null.
 
 ATTRIBUTE EXTRACTION RULES:
 - Understand the user's intention, not just the exact words.
@@ -36,41 +31,39 @@ Important rules for attributes:
 - Accessibility requirements belong in the accessibility field.
 - If the user specifies an exact room number without describing another destination or facility, attributes must be null.
 - An elevator can be an attribute ONLY when the user is looking for an elevator as the destination.
-
-Language rule for `attributes`:
 - Attributes must always be in English, regardless of the input language.
 
 UNIVERSITY CONTEXT EXAMPLES:
 
-Input: "Jeg er gangbesværet og vil have den hurtigste vej uden trapper til rum 2.345 i bygning B"
+Input: "Jeg er gangbesvÃ¦ret og vil have den hurtigste vej uden trapper til rum 2.345 i bygning B"
 Output: {"attributes": null, "room_number": "2.345", "building_name": "B", "address": null, "floor_number": null, "accessibility": true}
 
 Input: "Where is the nearest restroom?"
-Output: {"attributes": ["toilet"], "room_number": null, "building_name": null, "address": null, "floor_number": null, "accessibility": null}
+Output: {"attributes": ["toilet"], "room_number": null, "building_name": null, "address": null, "floor_number": null, "accessibility": false}
 
 Input: "Quiet study room on 2nd floor of building B, no stairs"
 Output: {"attributes": ["quiet room", "study room"], "room_number": null, "building_name": "B", "address": null, "floor_number": 2, "accessibility": true}
 
-Input: "I am hungry, where can I buy food in the A building? I'd like to take the stairs"
+Input: "I am hungry, where can I buy food in the A building?"
 Output: {"attributes": ["canteen", "restaurant"], "room_number": null, "building_name": "A", "address": null, "floor_number": null, "accessibility": false}
 
 Input: "Where can I buy food?"
-Output: {"attributes": ["canteen", "cafeteria", "cafe"], "room_number": null, "building_name": null, "address": null, "floor_number": null, "accessibility": null}
+Output: {"attributes": ["canteen", "cafeteria", "cafe"], "room_number": null, "building_name": null, "address": null, "floor_number": null, "accessibility": false}
 
 Input: "Hvor kan jeg varme min mad?"
-Output: {"attributes": ["microwave", "kitchenette"], "room_number": null, "building_name": null, "address": null, "floor_number": null, "accessibility": null}
+Output: {"attributes": ["microwave", "kitchenette"], "room_number": null, "building_name": null, "address": null, "floor_number": null, "accessibility": false}
 
 Input: "I'm hungry, where can I get lunch?"
-Output: {"attributes": ["canteen", "cafeteria", "cafe"], "room_number": null, "building_name": null, "address": null, "floor_number": null, "accessibility": null}
+Output: {"attributes": ["canteen", "cafeteria", "cafe"], "room_number": null, "building_name": null, "address": null, "floor_number": null, "accessibility": false}
 
 Input: "Where can I eat my packed lunch?"
-Output: {"attributes": ["dining area", "common room"], "room_number": null, "building_name": null, "address": null, "floor_number": null, "accessibility": null}
+Output: {"attributes": ["dining area", "common room"], "room_number": null, "building_name": null, "address": null, "floor_number": null, "accessibility": false}
 
 Input: "I need to talk privately with my project group"
-Output: {"attributes": ["group room", "meeting room"], "room_number": null, "building_name": null, "address": null, "floor_number": null, "accessibility": null}
+Output: {"attributes": ["group room", "meeting room"], "room_number": null, "building_name": null, "address": null, "floor_number": null, "accessibility": false}
 
 Input: "Where can I get coffee in building A on the 2nd floor without stairs?"
 Output: {"attributes": ["coffee machine", "cafe"], "room_number": null, "building_name": "A", "address": null, "floor_number": 2, "accessibility": true}
 
 Input: "Find room A203"
-Output: {"attributes": null, "room_number": "A203", "building_name": null, "address": null, "floor_number": null, "accessibility": null}
+Output: {"attributes": null, "room_number": "A203", "building_name": null, "address": null, "floor_number": null, "accessibility": false}

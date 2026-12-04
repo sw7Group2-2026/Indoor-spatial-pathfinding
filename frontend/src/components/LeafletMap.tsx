@@ -1,4 +1,4 @@
-import { MapContainer, TileLayer, Polygon, Polyline, CircleMarker } from 'react-leaflet'
+import { MapContainer, TileLayer, Polygon, Polyline, CircleMarker, Pane } from 'react-leaflet'
 import type { LatLngExpression } from 'leaflet'
 import L from 'leaflet'
 import type { Shape, Coordinate, RouteSegment, PointOnRoute } from '@/types'
@@ -28,38 +28,58 @@ export default function LeafletMap({
   // Convert start position to denmark
   const [startLng, startLat] = proj4('EPSG:25832', 'WGS84', startLocation.point)
 
-  const transformedShapes = shapes
-    .filter((shape) => {
-      // If it's an exit area, don't display the polygon
-      if (shape.space_type === 'exit_area') {
-        return false
-      }
+const transformedShapes = shapes
+  .filter((shape) => {
+    // Don't show exit area
+    if (shape.space_type === 'exit_area') {
+      return false
+    }
 
-      // Returns true means it just shows building on every floor
-      if (shape.space_type === 'building') {
-        return true
-      }
+    // Display building regardless of floor
+    if (shape.space_type === 'building') {
+      return true
+    }
 
-      // This checks if the space has got the floor restrictions, if it does we know its
-      // a transition area. The floor restriction could for example allow a transition area on both floor 2 and 1
-      // or just on floor 1. if the shape's allowed floor is the floor we are currently on in the application,
-      // we render it.
-      const allowedFloors = shape.transition_area_floor_restriction
-      if (allowedFloors !== null) {
-        return allowedFloors.includes(selectedFloor)
-      }
+    // Check transition area floor restrictions
+    const allowedFloors = shape.transition_area_floor_restriction
+    if (allowedFloors !== null) {
+      return allowedFloors.includes(selectedFloor)
+    }
 
-      // This is the simple thing that filter a shape based on which floor is selected
-      return shape.floor === selectedFloor
-    })
-    .filter((shape) => Array.isArray(shape.polygon) && shape.polygon.length >= 3)
-    .map((shape) => ({
-      ...shape,
-      polygon: shape.polygon.map(([x, y]): Coordinate => {
-        const [lng, lat] = proj4('EPSG:25832', 'WGS84', [x, y])
-        return [lat, lng]
-      }),
-    }))
+    // Display shapes on the selected floor
+    return shape.floor === selectedFloor
+  })
+  .filter((shape) =>
+    Array.isArray(shape.polygon) &&
+    (shape.space_type === 'building'
+      ? shape.polygon.length > 0
+      : shape.polygon.length >= 3)
+  )
+  .map((shape) => ({
+    ...shape,
+
+    // Buildings are MultiPolygons so treat them as
+    polygon: shape.space_type === 'building'
+      ? (shape.polygon as unknown as Coordinate[][][]).map(
+          (polygon) =>
+            polygon.map((ring) =>
+              ring.map(([x, y]): Coordinate => {
+                const [lng, lat] = proj4(
+                  'EPSG:25832', 'WGS84', [x, y]
+                )
+                return [lat, lng]
+              })
+            )
+        )
+
+      // Everything else is a normal polygon
+      : shape.polygon.map(([x, y]): Coordinate => {
+          const [lng, lat] = proj4(
+            'EPSG:25832', 'WGS84', [x, y]
+          )
+          return [lat, lng]
+        }),
+  }))
     
 
   const points: LatLngExpression[][] = route
@@ -96,19 +116,27 @@ export default function LeafletMap({
         maxNativeZoom={19}
          maxZoom={22}
       />
-        {transformedShapes.map((shape, index) => (
-          <Polygon
-            key={index}
-            positions={shape.polygon}
-            smoothFactor={0}
-            noClip={true}
-            pathOptions={{
-              color: 'blue',
-              fillColor: buildingColours[shape.space_type ?? ''] ?? '#e5e7eb',
-              weight: 0.5,
-            }}
-          />
-        ))}
+      <Pane name="buildings" style={{ zIndex: 350 }} />
+      <Pane name="spaces" style={{ zIndex: 400 }} />
+      <Pane name="routes" style={{ zIndex: 450 }} />
+      <Pane name="start-location" style={{ zIndex: 500 }} />
+
+{transformedShapes.map((shape, index) => (
+  <Polygon
+    key={index}
+    pane={shape.space_type === 'building' ? 'buildings' : 'spaces'}
+    positions={shape.polygon}
+    smoothFactor={0}
+    noClip={true}
+    pathOptions={{
+      color: 'black',
+      fillColor: buildingColours[shape.space_type ?? ''] ?? '#e5e7eb',
+      weight: 1,
+      fillOpacity: shape.space_type === 'building' ? 1 : 0.7,
+    }}
+  />
+))}
+
       <Polyline
         positions={points}
         pathOptions={{

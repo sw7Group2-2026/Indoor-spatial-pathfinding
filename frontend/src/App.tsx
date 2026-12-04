@@ -17,7 +17,7 @@ const defaultStartLocation: PointOnRoute = {
   point: [722900.12, 6172872.71],
 }
 
-const useGpsLocation = true
+const useGpsLocation = false
 
 export default function App() {
   // The first usestate is used to update which current floor is selected. Default value is 1 (floor 1)

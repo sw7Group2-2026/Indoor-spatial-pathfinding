@@ -16,7 +16,7 @@ app = FastAPI()
 class Shape(BaseModel):
     floor: int | None
     space_type: str | None
-    polygon: list[tuple[float, float]]
+    polygon: list[tuple[float, float]] | list[list[list[tuple[float, float]]]]
     transition_area_floor_restriction: list[int] | None
 
 # We expect to get a list of these shapes
@@ -153,19 +153,23 @@ def get_maps(
         FROM building
         WHERE geom IS NOT NULL
     """)
-
     shapes = []
+
     for row in rows:
         coordinates = row["geometry"]["coordinates"]
-        # This just gets the coordinates for each polygon for its outside edge
-        # Also it removes the last coordinate since it's not required for leaflet and it would break it
-        # Also we access every coordinate this way since all the shapes are multipolygons
-        # we have to index twice to get inside since we are just chaining coordinates
-        boundary = coordinates[0][0]
+
+        # Preserve multipolygon to fix holes
+        if row["space_type"] == "building":
+            polygon = coordinates
+
+        # Everything else is not treated as one, should be but will fixed later.
+        else:
+            polygon = coordinates[0][0][:-1]
+
         shapes.append({
             "floor": row["floor"],
             "space_type": row["space_type"],
-            "polygon": boundary[:-1],
+            "polygon": polygon,
             "transition_area_floor_restriction": row["transition_area_floor_restriction"],
         })
 

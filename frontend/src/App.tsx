@@ -6,15 +6,18 @@ import proj4 from 'proj4'
 import QueryField from '@/components/QueryField'
 import type { PointOnRoute } from '@/types'
 import MapLegend from '@/components/MapLegend'
+import { getGpsStart } from '@/api/startLocation'
 
 const floors = [2,1]
 
 
 // This data below for points is simply for testing to have some base values
-const startLocation: PointOnRoute = {
+const defaultStartLocation: PointOnRoute = {
   floor: 1,
   point: [722900.12, 6172872.71],
 }
+
+const useGpsLocation = false
 
 export default function App() {
   // The first usestate is used to update which current floor is selected. Default value is 1 (floor 1)
@@ -33,8 +36,12 @@ export default function App() {
   useEffect(() => {
     async function loadMapData(){
       try {
-        // Simple asynch for getting mapdata from server
-        const mapData = await getMaps()
+        // asynch for getting mapdata. Uses gps location if set to true
+        const gpsStart = useGpsLocation
+          ? await getGpsStart(defaultStartLocation.floor)
+          : null
+
+        const mapData = await getMaps(gpsStart)
         setShapes(mapData.shapes)
       } catch (error){
         setMapError(
@@ -69,7 +76,7 @@ export default function App() {
             shapes={shapes}
             selectedFloor={selectedFloor}
             route={route}
-            startLocation={startLocation}
+            startLocation={defaultStartLocation}
           />
         </div>
 
@@ -88,7 +95,7 @@ export default function App() {
         </div>
       </div>
       <QueryField
-        startLocation={startLocation}
+        startLocation={defaultStartLocation}
         onFindRoute={onFindRoute}
       />
     </main>

@@ -89,7 +89,13 @@ def post_route(request: RouteRequestBody) -> RouteResponse:
     return RouteResponse(route=route_formatted)
 
 @app.get("/api/maps", response_model=MapResponse)
-def get_maps():
+def get_maps(
+    floor: int | None = None,
+    x: float | None = None,
+    y: float | None = None,
+):
+    if floor is not None and x is not None and y is not None:
+        print("GPS input:", floor, x, y)
 
     # Query used to get data
     # This query does two main things

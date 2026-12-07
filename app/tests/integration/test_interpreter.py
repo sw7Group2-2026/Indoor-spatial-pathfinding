@@ -1,4 +1,5 @@
 from interpreter.input_interpreter import InputInterpreter
+from unittest.mock import patch
 
 #Test1: Testing if the interpreter can proces the user input and return the correct room number
 def test_interpreter_room_number():
@@ -95,3 +96,95 @@ def test_interpreter_unavailable_attribute():
 
     assert result.feature_type is None
     assert result.room_description is None
+
+# Test integration between first LLM layer and ChromaDB
+def test_interpreter_single_attribute_retrieval():
+    interpreter = InputInterpreter(debug=True)
+
+    user_input = "Where is a coffee machine?"
+
+    # Get attributes from the first LLM
+    structured_output = interpreter._initial_LLM(user_input)
+    attributes = structured_output.get("attributes")
+
+    print("\nExtracted attributes:", attributes)
+
+    # Check if the LLM found the correct attribute
+    assert attributes is not None
+    assert "coffee machine" in attributes
+
+    # Pass attributes to ChromaDB
+    candidates = interpreter._chromaDB(attributes)
+
+    print("\nRetrieved candidates:", candidates)
+
+    # Check if coffee machine is found as a feature
+    assert ("coffee machine", "feature") in candidates
+
+# Test retrieval of multiple attributes
+def test_interpreter_multiple_attribute_retrieval():
+    interpreter = InputInterpreter(debug=True)
+
+    user_input = "Where can I find a kettle and a coffee machine?"
+
+    # Get attributes from the first LLM
+    structured_output = interpreter._initial_LLM(user_input)
+    attributes = structured_output.get("attributes")
+
+    print("\nExtracted attributes:", attributes)
+
+    # Check that more than one attribute is found
+    assert attributes is not None
+    assert len(attributes) > 1
+
+    # Search for the attributes in ChromaDB
+    candidates = interpreter._chromaDB(attributes)
+
+    print("\nRetrieved candidates:", candidates)
+
+    # Check that we get one candidate for each attribute
+    assert len(candidates) == len(attributes)
+
+# Test retrieval of an indirectly described attribute
+def test_interpreter_indirect_attribute_retrieval():
+    interpreter = InputInterpreter(debug=True)
+
+    user_input = "Where can I buy food?"
+
+    # Get attributes from the first LLM
+    structured_output = interpreter._initial_LLM(user_input)
+    attributes = structured_output.get("attributes")
+
+    print("\nExtracted attributes:", attributes)
+
+    # Check that attributes are found
+    assert attributes is not None
+    assert len(attributes) > 0
+
+    # Search for related attributes in ChromaDB
+    candidates = interpreter._chromaDB(attributes)
+
+    print("\nRetrieved candidates:", candidates)
+
+    # Check if canteen is found
+    assert ("canteen", "room description") in candidates
+
+# Test that ChromaDB is skipped when no attributes are found
+def test_interpreter_no_attribute_retrieval():
+    interpreter = InputInterpreter(debug=True)
+
+    user_input = "Where is room 2.0.013a?"
+
+    # Keep track of whether ChromaDB search is called
+    with patch.object(interpreter, "_chromaDB", 
+                      wraps=interpreter._chromaDB) as chroma_search:
+
+        result = interpreter.query(user_input)
+
+        print("\nEnd result:", result)
+
+        # Check that ChromaDB search was not called
+        chroma_search.assert_not_called()
+
+    # Check that the room number is still returned
+    assert result.room_number == "2.0.013a"

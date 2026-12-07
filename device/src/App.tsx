@@ -71,7 +71,6 @@ export default function App() {
 
   return (
     <main className="mx-auto max-w-xl p-4">
-      <MapLegend/>
       <div className="relative h-[90dvh] overflow-hidden rounded-xl bg-gray-200">
         <div className="relative z-0 h-full w-full">
           <LeafletMap
@@ -95,6 +94,7 @@ export default function App() {
             </button>
           ))}
         </div>
+          <MapLegend/>
       </div>
       <QueryField
         startLocation={startLocation}

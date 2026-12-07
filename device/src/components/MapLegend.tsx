@@ -1,52 +1,65 @@
-import { buildingColours } from '@/building_colours'
+import { useRef } from 'react'
 import { Drawer as DrawerPrimitive } from '@base-ui/react/drawer'
-import {
-  Drawer,
-  DrawerContent,
-  DrawerTrigger,
-  DrawerTitle,
-} from '@/components/ui/drawer'
+import { buildingColours } from '@/building_colours'
+import { Drawer, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer'
+
+const handleClass =
+  'mx-auto flex h-10 w-32 touch-none flex-col items-center justify-center gap-1.5 rounded-t-xl bg-white'
+
+function HandleLines() {
+  return (
+    <span aria-hidden="true" className="flex flex-col gap-1.5">
+      <span className="h-0.5 w-16 rounded-full bg-black" />
+      <span className="h-0.5 w-16 rounded-full bg-black" />
+    </span>
+  )
+}
 
 export default function MapLegend() {
+  const portalContainer = useRef<HTMLDivElement>(null)
+
   return (
-    <Drawer swipeDirection="up">
+    <Drawer modal={false} swipeDirection="down" disablePointerDismissal>
       <DrawerPrimitive.SwipeArea
-        swipeDirection="down"
-        className="fixed top-0 left-1/2 z-50 -translate-x-1/2 touch-none"
+        swipeDirection="up"
+        className="absolute bottom-0 left-1/2 z-10 -translate-x-1/2 touch-none"
       >
-        <DrawerTrigger className="rounded-b-xl bg-white px-4 py-2 text-xs shadow-md">
-          Map Info
+        <DrawerTrigger aria-label="Show map legend" className={handleClass}>
+          <HandleLines />
         </DrawerTrigger>
       </DrawerPrimitive.SwipeArea>
 
-      <DrawerContent className="mx-auto w-[90%] max-w-xs rounded-b-2xl border-0 bg-white p-5 shadow-xl">
-        <DrawerTitle className="mb-4 text-center text-base font-medium">
-          Map Info
-        </DrawerTitle>
+      <div ref={portalContainer} />
 
-        <div className="grid gap-3">
-          {/* This is a separate set of items used for stuf like starting location*/}
-          <div className="flex items-center gap-4">
-            <div className="grid h-8 w-16 shrink-0 place-items-center" aria-hidden="true">
-              <span
-                className="size-4 rounded-full border-2 border-white shadow-sm"
-                style={{ backgroundColor: '#dc2626' }}
-              />
-            </div>
-            <span className="text-sm">Start location</span>
-          </div>
+      <DrawerPrimitive.Portal container={portalContainer}>
+        <DrawerPrimitive.Viewport className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
+          <DrawerPrimitive.Popup
+            className="pointer-events-auto absolute inset-x-0 bottom-0 translate-y-[var(--drawer-swipe-movement-y,0px)] transition-transform duration-200 data-[starting-style]:translate-y-full data-[ending-style]:translate-y-full data-[swiping]:transition-none motion-reduce:transition-none"
+          >
+            <DrawerTitle className="sr-only">Map legend</DrawerTitle>
 
-          {Object.entries(buildingColours).map(([type, colour]) => (
-            <div key={type} className="flex items-center gap-4">
-              <div
-                className="h-8 w-16 rounded-lg shadow-sm"
-                style={{ backgroundColor: colour }}
-              />
-              <span className="text-sm capitalize">{type}</span>
-            </div>
-          ))}
-        </div>
-      </DrawerContent>
+            <DrawerPrimitive.Close
+              aria-label="Hide map legend"
+              className={handleClass}
+            >
+              <HandleLines />
+            </DrawerPrimitive.Close>
+
+            <ul className="flex max-h-28 flex-wrap items-center gap-x-5 gap-y-2 overflow-y-auto bg-white px-4 py-3 text-black">
+              {Object.entries(buildingColours).map(([type, colour]) => (
+                <li key={type} className="flex items-center gap-2 text-sm capitalize">
+                  {type.replaceAll('_', ' ')}
+                  <span
+                    aria-hidden="true"
+                    className="h-5 w-9 shrink-0 rounded-md border border-black/15"
+                    style={{ backgroundColor: colour }}
+                  />
+                </li>
+              ))}
+            </ul>
+          </DrawerPrimitive.Popup>
+        </DrawerPrimitive.Viewport>
+      </DrawerPrimitive.Portal>
     </Drawer>
   )
 }

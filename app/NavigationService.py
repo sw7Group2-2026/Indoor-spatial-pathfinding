@@ -14,4 +14,13 @@ class NavigationService():
         queryResult = self.queryHandler.query(query_string)
         route_sql, params_list = get_parameterised_routing_sql(start_location,queryResult)
         route_data = self.db.query(route_sql, params_list)
-        return route_data
+        route_formatted = []
+        for row in route_data:
+            geometry = row["st_asgeojson"]
+            floor = row["floor_id"]
+            if geometry["type"] == "LineString":
+                route_formatted.append({
+                    "floor": floor,
+                    "points": geometry["coordinates"]
+                })
+        return route_formatted

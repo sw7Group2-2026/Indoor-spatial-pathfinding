@@ -25,10 +25,8 @@ export default function App() {
   // Third usestate is used for storing errors from the map in case the data is all messed up
   const [selectedFloor, setSelectedFloor] = useState(2)
   const [shapes, setShapes] = useState<Shape[]>([])
-  const [mapError, setMapError] = useState('')
   const [route, setRoute] = useState<RouteSegment[]>([])
   const [startLocation, setStartLocation] = useState(defaultStartLocation)
-  const [routeStatus, setRouteStatus] = useState('')
 
   // Use effects run after the component (in this case app) first appear
   // I.E this is when they people enter the website. 
@@ -38,7 +36,6 @@ export default function App() {
   useEffect(() => {
     async function loadMapData(){
       try {
-        // asynch for getting mapdata. Uses gps location if set to true
         const mapData = await getMaps()
         setShapes(mapData.shapes)
 
@@ -54,34 +51,18 @@ export default function App() {
           }
         }
       } catch (error){
-        setMapError(
-          // If it's an existing error type load the message along with it, otherwise
-          // just load a regular couldnt load maps message
-          error instanceof Error ? error.message : 'Could not load maps'
-        )
+        console.log(error)
       }
     }
     loadMapData()
   }, []);
 
   async function onFindRoute(query: string, start: PointOnRoute) {
-    setRouteStatus(`Requesting route from floor ${start.floor}…`)
-
     try {
       const { route } = await getRoute(query, start)
       setRoute(route)
-
-      const routeFloors = [...new Set(route.map((segment) => segment.floor))]
-
-      setRouteStatus(
-        route.length === 0
-          ? 'The server returned no route.'
-          : `Got ${route.length} route segments on floor(s) ${routeFloors.join(', ')}.`,
-      )
     } catch (error) {
-      setRouteStatus(
-        error instanceof Error ? error.message : 'Could not load route.',
-      )
+      console.log(error)
     }
   }
   proj4.defs('EPSG25832', "+proj=utm +zone=32 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs +type=crs");
@@ -91,7 +72,7 @@ export default function App() {
   return (
     <main className="mx-auto max-w-xl p-4">
       <MapLegend/>
-      <div className="relative h-[80dvh] overflow-hidden rounded-xl bg-gray-200">
+      <div className="relative h-[90dvh] overflow-hidden rounded-xl bg-gray-200">
         <div className="relative z-0 h-full w-full">
           <LeafletMap
             shapes={shapes}

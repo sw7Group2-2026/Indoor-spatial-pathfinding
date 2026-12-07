@@ -1,10 +1,21 @@
-import { MapContainer, TileLayer, Polygon, Polyline, CircleMarker, Pane,   Marker } from 'react-leaflet'
+import { MapContainer, TileLayer, Polygon, Polyline, CircleMarker, Pane, Marker, useMap } from 'react-leaflet'
 import type { LatLngExpression } from 'leaflet'
 import L from 'leaflet'
 import type { Shape, Coordinate, RouteSegment, PointOnRoute } from '@/types'
 import proj4 from 'proj4'
 import { buildingColours } from '@/building_colours'
 import markerIcon from 'leaflet/dist/images/marker-icon.png'
+import { useEffect, useState } from 'react'
+import 'leaflet-rotate'
+import { createDestinationIcon, createStartIcon } from '@/assets/mapMarkers'
+
+
+const rotationOptions = {
+  rotate: true,
+  touchRotate: true,
+  touchZoom: true,
+  rotateControl: true,
+}
 
 type LeafletMapProps = {
   shapes: Shape[]
@@ -12,6 +23,7 @@ type LeafletMapProps = {
   route: RouteSegment[]
   startLocation: PointOnRoute
 }
+
 
 export default function LeafletMap({
   shapes,
@@ -93,6 +105,7 @@ export default function LeafletMap({
 
   // Overriding normal latlng to make more precise polygon smoothing at any zoom level
   // It was broken with previous zoom lvl
+  // This keeps fractional pixels to prevent rounding when zooming
   L.Map.include({
     latLngToLayerPoint(latlng: LatLngExpression) {
       return this.project(L.latLng(latlng))
@@ -100,59 +113,61 @@ export default function LeafletMap({
     },
   })
 
-  const destIcon = L.icon({
-    iconUrl: markerIcon,
-    iconSize: [25, 41],
-    iconAnchor: [12, 41],
-  })
+  // Since i'm doing custom rendering and leaflet doesnt like to render things outside of the viewpane
+  // i add something called render padding that pads the render so that users can scroll on the map
+  // without issue
+  const [spacesRenderer] = useState(() =>
+    L.svg({ pane: 'spaces', padding: 1 }),
+  )
+
+  const startIcon = createStartIcon()
+  const destIcon = createDestinationIcon()
+
 
   // Leaflet but for react
+  // Disabled zoomsnap since it caused buggy rotation, but this broke zoom on computer
+  // so i hardcode computer zoom
   return (
     <MapContainer
+      {...rotationOptions}
       center={[startLat, startLng]}
       zoom={19}
-      minZoom={5}
+      minZoom={17}
       maxZoom={22}
-      preferCanvas={true}
       style={{ height: '100%', width: '100%' }}
+      bounceAtZoomLimits={false}
+      zoomSnap={0}
+      wheelPxPerZoomLevel={6}
     >
       <TileLayer
         attribution='&copy; OpenStreetMap contributors'
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
         maxNativeZoom={19}
-         maxZoom={22}
+        maxZoom={22}
       />
-      <Pane name="buildings" style={{ zIndex: 350 }} />
-      <Pane name="spaces" style={{ zIndex: 400 }} />
-      <Pane name="stairs-and-elevators" style={{ zIndex: 425 }} />
-      <Pane name="routes" style={{ zIndex: 450 }} />
-      <Pane name="start-location" style={{ zIndex: 500 }} />
-      <Pane name="destination" style={{zIndex: 650}} />
+      <Pane name="buildings" pane="overlayPane" style={{ zIndex: 350 }} />
+      <Pane name="spaces" pane="overlayPane" style={{ zIndex: 400 }} />
+      <Pane name="stairs-and-elevators" pane="overlayPane" style={{ zIndex: 425 }} />
+      <Pane name="routes" pane="overlayPane" style={{ zIndex: 450 }} />
+      <Pane name="start-location" pane="overlayPane" style={{ zIndex: 500 }} />
+      <Pane name="destination" pane="overlayPane" style={{ zIndex: 650 }} />
 
-{transformedShapes.map((shape, index) => (
-  <Polygon
-    key={`${selectedFloor}-${index}`}
-    pane={
-      shape.space_type === 'building'
-        ? 'buildings'
-        : shape.space_type === 'elevator' ||
-          shape.space_type === 'stairs' ||
-          shape.space_type === 'transition'
-            ? 'stairs-and-elevators'
-            : 'spaces'
-    }
-    positions={shape.polygon}
-    smoothFactor={0}
-    noClip={true}
-    pathOptions={{
-      color: 'black',
-      fillColor: buildingColours[shape.space_type ?? ''] ?? '#e5e7eb',
-      weight: 1,
-      fillOpacity: shape.space_type === 'building' ? 1 : 0.7,
-    }}
-  />
-))}
-
+      {transformedShapes.map((shape, index) => (
+          <Polygon
+            key={`${selectedFloor}-${index}`}
+            renderer={spacesRenderer}
+            positions={shape.polygon}
+            smoothFactor={0}
+            noClip={true}
+            pathOptions={{
+              color: 'black',
+              fill: shape.space_type !== 'building',
+              fillColor: buildingColours[shape.space_type ?? ''] ?? '#e5e7eb',
+              fillOpacity: 1,
+              weight: 1,
+            }}
+          />
+        ))}
       <Polyline
         pane="routes"
         positions={points}
@@ -163,24 +178,22 @@ export default function LeafletMap({
         }}
       />
       {startLocation.floor === selectedFloor && (
-        <CircleMarker
-          center={[startLat, startLng]}
-          pane="start-location"
-          radius={10}
-          pathOptions={{
-            color: '#ff0000',
-            weight: 3,
-            fillColor: '#dc2626',
-            fillOpacity: 1,
-          }}
+        <Marker
+          position={[startLat, startLng]}
+          icon={startIcon}
+          alt="Start location"
+          interactive={false}
+          keyboard={false}
         />
       )}
-    {destination && (
-      <Marker
-        position={destination}
-        icon={destIcon}
-      />
-    )}
+
+      {destination && lastSegment?.floor === selectedFloor && (
+        <Marker
+          position={destination}
+          icon={destIcon}
+          alt="Destination"
+        />
+      )}
 
     </MapContainer>
   )

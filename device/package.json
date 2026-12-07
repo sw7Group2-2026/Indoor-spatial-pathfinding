@@ -17,6 +17,7 @@
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "leaflet": "^1.9.4",
+    "leaflet-rotate": "^0.6.2",
     "lucide-react": "^1.87.0",
     "proj4": "^2.23.0",
     "react": "^19.3.1",

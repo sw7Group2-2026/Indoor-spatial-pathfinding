@@ -15,26 +15,10 @@ class SupaDatabaseHandler(DatabaseHandler):
         ROOT = Path(__file__).resolve().parent
         self._cert = str(ROOT / "sb_cert.crt")
 
-    def query(self, sql: str):
-        # Pyscopg connect is what connects to db with connection string
-        # Row factory basically lets us return the info as an object that can be
-        # indexed like a hash table instead of a tuple we'd have to index using integers. similar to array.
-        with psycopg.connect(
-            self._connection_string,
-            sslmode="verify-full",
-            sslrootcert=self._cert,
-            row_factory=dict_row,
-        ) as conn:
-            with conn.cursor() as cur:
-                cur.execute(sql)
-
-                if cur.description is not None:
-                    return cur.fetchall()
-
-                return None
-
-
-    def web_query(self, sql: str, params=None):
+    # Pyscopg connect is what connects to db with connection string
+    # Row factory basically lets us return the info as an object that can be
+    # indexed like a hash table instead of a tuple we'd have to index using integers. similar to array.
+    def query(self, sql: str, params=None):
         with psycopg.connect(
             self._connection_string,
             sslmode="verify-full",
@@ -45,7 +29,9 @@ class SupaDatabaseHandler(DatabaseHandler):
             with conn.cursor() as cur:
                 cur.execute(sql, params)
 
-                # Advance to the final SQL statement's result
+                # Moves on through sql code regardless of whether some code does not return
+                # This ensures we move to end of inserted sql code no matter what in the
+                # case of long sql code like the routing algorithm.
                 while cur.nextset():
                     pass
 

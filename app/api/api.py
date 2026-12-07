@@ -4,6 +4,7 @@ from pydantic import BaseModel
 from database.supa_db_handler import SupaDatabaseHandler
 from database.routing_algorithm import get_parameterised_routing_sql
 from interpreter.input_interpreter import InputInterpreter
+from NavigationService import NavigationService
 
 app = FastAPI()
 
@@ -43,6 +44,8 @@ class RouteRequestBody(BaseModel):
 db = SupaDatabaseHandler()
 queryHandler = InputInterpreter(debug = True)
 
+navigation_service = NavigationService()
+
 # I needed this health endpoint to ensure that the frontend only runs when
 # backend is finished, so it tests if backend is done running all it's stuff before
 # it starts up the frontend
@@ -50,36 +53,17 @@ queryHandler = InputInterpreter(debug = True)
 def health():
     return {"status": "ok"}
 
+
+# Every time this request is called, the navigation is generated using handleroute using
+# the user query and start_location from the device. The route is then formatted
+# and returned to the device for visualization of the route.
 @app.post("/api/route", response_model=RouteResponse)
 def post_route(request: RouteRequestBody) -> RouteResponse:
-    # BUILD THE ROUTE IN HERE SO HERE IS THE SQL FOR GETTING THE ROUTE
-    # ALSO THE CODE FOR QUERYING LLM
-    # STRUCTURE FOR THE WHOLE ENTIRE PROCESS
-    # First save query and startlocation in variables
-    # Pass query to the LLM sandwich and get a structured output object
-    # Pass the sandwich output into the filtration algorithm for Start location and Targets (destinations)
-    # Save those start location and targets in variables
-    # Pass the start location and target SQL variable queries into the routing query
-    # Return the route from the routing query to be displayed in the frontend
-    
-
-    query_string = request.query
-    start_location = request.start_location
-    queryResult = queryHandler.query(query_string)
-
-    # Parameterised routing has 3 params
-    # Start location
-    # Query result (used for generating destinations sql)
-    # Accessibility boolean, which defines if the route needs to use elevators n stuff or not
-    route_sql, params_list = get_parameterised_routing_sql(start_location,queryResult)
-    route_data = db.web_query(route_sql, params_list)
-
+    route_data = navigation_service.handleRoute(request.query, request.start_location)
     route_formatted = []
- 
     for row in route_data:
         geometry = row["st_asgeojson"]
         floor = row["floor_id"]
-
         if geometry["type"] == "LineString":
             route_formatted.append({
                 "floor": floor,

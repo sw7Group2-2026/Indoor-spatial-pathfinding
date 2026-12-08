@@ -13,8 +13,7 @@ One of the most important parts of our project is we use multipolygons.
 Our map geometries in general follow this structure:
     MultiPolygon → polygons → rings → (x, y) positions
 
-Positions are projected coordinates. The first
-ring of each polygon is its outer boundary. Additional rings are holes.
+Positions are coordinates. The first ring of each polygon is its outer boundary. Additional rings are holes.
 A ring closes by repeating its first position at the end (This is not the case for leaflet, which is important).
 
 Example multipolygon:
@@ -85,6 +84,37 @@ class PointOnRoute(BaseModel):
     floor: int
     point: Position
 
+"""
+Route geometry
+
+RouteResponse → route segments → ordered (x, y) positions
+
+Each route segment comes from a PostGIS LineString and carries the floor
+it belongs to. Within a segment, the points are ordered and define the
+line Leaflet draws. The problem is routing SQL can return segments in different order
+than we actually need to draw them. That's why we just return the segments as pairs in the coords, such
+that regardless of the order, the segments are always drawn exactly as given in terms of coordinates.
+This prevents leaflet from drawing line between segments in a strange way.
+
+For example, the segment farther along the route might come back first:
+
+    {
+        "route": [
+            {
+                "floor": 2,
+                "points": [[722830, 6172880], [722840, 6172880]],
+            },
+            {
+                "floor": 2,
+                "points": [[722820, 6172880], [722830, 6172880]],
+            },
+        ]
+    }
+
+The routing SQL also returns the start and destination room outlines
+as MultiPolygons. The database handler keeps only the LineString rows
+when building the route response, but for the future it should use the polygons.
+"""
 
 class RouteSegment(BaseModel):
     floor: int

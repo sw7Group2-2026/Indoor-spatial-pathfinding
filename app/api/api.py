@@ -5,40 +5,9 @@ from database.supa_db_handler import SupaDatabaseHandler
 from database.routing_algorithm import get_parameterised_routing_sql
 from interpreter.input_interpreter import InputInterpreter
 from NavigationService import NavigationService
+from api.types import MapResponse, RouteRequestBody, RouteResponse
 
 app = FastAPI()
-
-
-# This is basically like a typescript interface
-# It is used for structuring data so we know what it should look like
-# This shape is basically to enforce that each "Shape" has a floor number
-# and a polygon that consists of 4 coordinates or "tuples" consisting of longitude lattitude
-# We allow None value for the shape floor, since a transition area may not have a specific floor so for those unique cases we allow them to pass through for polygon creation
-class Shape(BaseModel):
-    floor: int | None
-    space_type: str | None
-    polygon: list[list[list[tuple[float, float]]]]
-    transition_area_floor_restriction: list[int] | None
-
-# We expect to get a list of these shapes
-class MapResponse(BaseModel):
-    shapes: list[Shape]
-
-class PointOnRoute(BaseModel):
-    floor: int
-    point: tuple[float, float]
-
-class RouteSegment(BaseModel):
-    floor: int
-    points: list[list[float]]
-
-class RouteResponse(BaseModel):
-    route: list[RouteSegment]
-
-class RouteRequestBody(BaseModel):
-    query: str
-    start_location: PointOnRoute
-
 
 # This sets up all the main functions for controlling navigation
 navigation_service = NavigationService()

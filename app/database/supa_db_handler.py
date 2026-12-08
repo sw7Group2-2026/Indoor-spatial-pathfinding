@@ -68,7 +68,7 @@ class SupaDatabaseHandler(DatabaseHandler):
             shapes.append({
                 "floor": row["floor"],
                 "space_type": row["space_type"],
-                "polygon": coordinates,
+                "multipolygon": coordinates,
                 "transition_area_floor_restriction": row[
                     "transition_area_floor_restriction"
                 ],

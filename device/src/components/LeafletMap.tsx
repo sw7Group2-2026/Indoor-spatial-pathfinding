@@ -73,27 +73,21 @@ export default function LeafletMap({
       return shape.floor === selectedFloor
     })
     .filter((shape) =>
-      Array.isArray(shape.polygon) && shape.polygon.length > 0
+      Array.isArray(shape.multipolygon) && shape.multipolygon.length > 0
     )
     .map((shape) => ({
       ...shape,
-
-      // Treat all shapes as MultiPolygons
-      polygon: shape.polygon.map((polygon) =>
+      // Keep the polygons and rings intact while converting each point for Leaflet.
+      leafletMultiPolygon: shape.multipolygon.map((polygon) =>
         polygon.map((ring) =>
           ring.map(([x, y]): Coordinate => {
-            const [lng, lat] = proj4(
-              'EPSG:25832',
-              'WGS84',
-              [x, y]
-            )
-
+            const [lng, lat] = proj4('EPSG:25832', 'WGS84', [x, y])
             return [lat, lng]
           })
         )
       ),
     }))
-  
+      
   const points: LatLngExpression[][] = route
     .filter((segment) => segment.floor === selectedFloor)
     .map((segment) =>
@@ -156,7 +150,7 @@ export default function LeafletMap({
           <Polygon
             key={`${selectedFloor}-${index}`}
             renderer={spacesRenderer}
-            positions={shape.polygon}
+            positions={shape.leafletMultiPolygon}
             smoothFactor={0}
             noClip={true}
             pathOptions={{

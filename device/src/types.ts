@@ -15,11 +15,14 @@
 //   }
 
 export type Coordinate = [number, number]
+export type LinearRing = Coordinate[]
+export type PolygonCoordinates = LinearRing[]
+export type MultiPolygonCoordinates = PolygonCoordinates[]
 
 export interface Shape {
     floor: number | null
     space_type: string | null
-    polygon: Coordinate[][][]
+    multipolygon: MultiPolygonCoordinates
     transition_area_floor_restriction: number[] | null
 }
 

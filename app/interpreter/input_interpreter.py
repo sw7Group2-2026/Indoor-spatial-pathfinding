@@ -29,13 +29,13 @@ class QueryResult:
 
 # Interpreter object with a debug flag for printing intermediate steps
 class InputInterpreter:
-    def __init__(self, debug = False):
+    def __init__(self, db, debug = False):
         # Set debug flag
         self.debug = debug
 
         # Create and populate collection
         self.collection = CollectionHandler(COLLECTION_NAME, EMBEDDING_MODEL, BATCH_SIZE)
-        self.collection.populate_attributes()
+        self.collection.populate_attributes(db)
     
         # Create instance of Llama LLM
         self.llamaLLM = Llama()

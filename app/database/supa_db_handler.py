@@ -39,3 +39,39 @@ class SupaDatabaseHandler(DatabaseHandler):
                     return cur.fetchall()
 
                 return None
+
+    def route_query(self, route_sql, route_params):
+        route_data = self.query(route_sql, route_params)
+        route_formatted = []
+        for row in route_data:
+            geometry = row["st_asgeojson"]
+            floor = row["floor_id"]
+            
+            # The last two shapes returned in the route are multipolygons. But we only wish for the route so we check for linestrings
+            if geometry["type"] == "LineString":
+                route_formatted.append({
+                    "floor": floor,
+                    "points": geometry["coordinates"]
+                })
+
+        return route_formatted
+
+    def map_query(self, map_sql):
+        rows = self.query(map_sql)
+        shapes = []
+
+        # This loops through the geometries returned from the database
+        # It then formats it in a way that the frontend can interpret
+        for row in rows:
+            geometry = row["geometry"]
+            coordinates = geometry["coordinates"]
+            shapes.append({
+                "floor": row["floor"],
+                "space_type": row["space_type"],
+                "polygon": coordinates,
+                "transition_area_floor_restriction": row[
+                    "transition_area_floor_restriction"
+                ],
+            })
+
+        return shapes

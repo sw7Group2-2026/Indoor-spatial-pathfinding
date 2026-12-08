@@ -41,10 +41,8 @@ class CollectionHandler:
         self.client.delete_collection(name=self.collection_name)
 
     # Populate collection with relevant attributes from PostGIS
-    def populate_attributes(self):
-        # Create Supabase database handler object
-        db = SupaDatabaseHandler()
-
+    # Gets database object through the input interpreter
+    def populate_attributes(self, db):
         # Get feature types and (unique+non-null) room descriptions
         features = (
             db.query(

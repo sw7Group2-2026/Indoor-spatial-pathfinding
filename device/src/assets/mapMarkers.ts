@@ -5,7 +5,22 @@ export const markerColours = {
   destination: '#15803d',
 }
 
-function createPinIcon(colour: string) {
+export function createStartIcon(colour = markerColours.start) {
+  // Leave room inside the SVG for the white outline.
+  const svg = `
+    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 18 18">
+      <circle cx="9" cy="9" r="7" fill="${colour}" stroke="white" stroke-width="2" />
+    </svg>
+  `
+
+  return L.icon({
+    iconUrl: `data:image/svg+xml,${encodeURIComponent(svg)}`,
+    iconSize: [18, 18],
+    iconAnchor: [9, 9],
+  })
+}
+
+export function createDestinationIcon(colour = markerColours.destination) {
   const svg = `
     <svg xmlns="http://www.w3.org/2000/svg" width="22" height="30" viewBox="0 0 22 30">
       <path
@@ -24,12 +39,4 @@ function createPinIcon(colour: string) {
     iconSize: [22, 30],
     iconAnchor: [11, 28],
   })
-}
-
-export function createStartIcon(colour = markerColours.start) {
-  return createPinIcon(colour)
-}
-
-export function createDestinationIcon(colour = markerColours.destination) {
-  return createPinIcon(colour)
 }

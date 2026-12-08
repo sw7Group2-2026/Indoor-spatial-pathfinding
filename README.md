@@ -10,6 +10,8 @@ For naming conventions and project structure guidlines, see [Code Standards](doc
 
 # Running tests with Pytest
 
+For tests and how to run them, see [Testing](docs/testing.md)
+
 This project uses pytest for unit testing and integration testing. To run, use the following command:
 
 ```bash

@@ -38,10 +38,10 @@ def test_routing_params():
 
 # Note this only checks if python is correctly forming the multipolygon
 # It doesn't check if what is returned from the SQL database is actually valid
-def test_map_multipolygon_hole_preserval(mock_db_query):
+def test_map_multipolygon_cutout_preserval(mock_db_query):
     outer_ring = [[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]]
-    hole = [[3, 3], [3, 7], [7, 7], [7, 3], [3, 3]]
-    coordinates = [[outer_ring, hole]]
+    cutout = [[3, 3], [3, 7], [7, 7], [7, 3], [3, 3]]
+    coordinates = [[outer_ring, cutout]]
 
     mock_db_query.return_value = [{
         "floor": None,
@@ -54,7 +54,7 @@ def test_map_multipolygon_hole_preserval(mock_db_query):
     assert db.map_query("map SQL") == [{
         "floor": None,
         "space_type": "stairs",
-        "multipolygon": [[outer_ring, hole]],
+        "multipolygon": [[outer_ring, cutout]],
         "transition_area_floor_restriction": [1, 2],
     }]
 

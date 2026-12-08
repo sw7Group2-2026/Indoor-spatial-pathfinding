@@ -54,12 +54,12 @@ while preserving the polygon and ring structure. This means when we pass the nes
 # In this case imagine the nesting from bottom up
 # We enter the first nesting of the multipolygon to get a list of polygons
 # We then access the list of polygons, to get a list of rings that represent the polygon boundaries
-# We then access individual coordinates on the rings, which represent the actual boundary positional data.
+#u We then access individual coordinates on the rings, which represent the actual boundary positional data.
 # All this forms the multipolygon that we send to the frontend
 Position = tuple[float, float]
 LinearRing = list[Position]
-PolygonCoordinates = list[LinearRing]
-MultiPolygonCoordinates = list[PolygonCoordinates]
+Polygons = list[LinearRing]
+MultiPolygons = list[Polygons]
 
 
 
@@ -72,7 +72,7 @@ MultiPolygonCoordinates = list[PolygonCoordinates]
 class Shape(BaseModel):
     floor: int | None
     space_type: str | None
-    multipolygon: MultiPolygonCoordinates
+    multipolygon: MultiPolygons
     transition_area_floor_restriction: list[int] | None
 
 

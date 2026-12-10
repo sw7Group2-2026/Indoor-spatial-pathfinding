@@ -9,13 +9,6 @@ from pydantic import BaseModel
 
 """
 One of the most important parts of our project is we use multipolygons.
-
-Our map geometries in general follow this structure:
-    MultiPolygon → polygons → rings → (x, y) positions
-
-Positions are coordinates. The first ring of each polygon is its outer boundary. Additional rings are holes.
-A ring closes by repeating its first position at the end (This is not the case for leaflet, which is important).
-
 Example multipolygon:
         Multipolygon = [
     [  # First polygon
@@ -59,7 +52,7 @@ while preserving the polygon and ring structure. This means when we pass the nes
 Position = tuple[float, float]
 LinearRing = list[Position]
 Polygons = list[LinearRing]
-MultiPolygons = list[Polygons]
+MultiPolygon = list[Polygons]
 
 
 
@@ -72,7 +65,7 @@ MultiPolygons = list[Polygons]
 class Shape(BaseModel):
     floor: int | None
     space_type: str | None
-    multipolygon: MultiPolygons
+    multipolygon: MultiPolygon
     transition_area_floor_restriction: list[int] | None
 
 
@@ -86,16 +79,8 @@ class PointOnRoute(BaseModel):
 
 """
 Route geometry
-
-RouteResponse → route segments → ordered (x, y) positions
-
-Each route segment comes from a PostGIS LineString and carries the floor
-it belongs to. Within a segment, the points are ordered and define the
-line Leaflet draws. The problem is routing SQL can return segments in different order
-than we actually need to draw them. That's why we just return the segments as pairs in the coords, such
-that regardless of the order, the segments are always drawn exactly as given in terms of coordinates.
-This prevents leaflet from drawing line between segments in a strange way.
-
+The route returned is returned as line segments they may not necessarily be in order, 
+therefore we draw them as is, since we can't know which segment might come later
 For example, the segment farther along the route might come back first:
 
     {
@@ -120,9 +105,13 @@ class RouteSegment(BaseModel):
     floor: int
     points: list[list[float]]
 
+class RouteDestination(BaseModel):
+    room_id: int
+    multi_polygon: MultiPolygon
 
 class RouteResponse(BaseModel):
     route: list[RouteSegment]
+    destination: RouteDestination | None = None
 
 
 class RouteRequestBody(BaseModel):

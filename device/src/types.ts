@@ -36,8 +36,14 @@ export interface RouteSegment {
     points: Coordinate[]
 }
 
+export interface RouteDestination {
+  room_id: number
+  multi_polygon: MultiPolygonCoordinates
+}
+
 export interface RouteResponse {
-    route: RouteSegment[]
+  route: RouteSegment[]
+  destination: RouteDestination | null
 }
 
 export interface PointOnRoute {

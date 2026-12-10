@@ -43,18 +43,22 @@ class SupaDatabaseHandler(DatabaseHandler):
     def route_query(self, route_sql, route_params):
         route_data = self.query(route_sql, route_params)
         route_formatted = []
+        destination = None
         for row in route_data:
+            # Destination is an object that contains a room_id and multiPolygon
+            # These can be indexed to get the values.
+            if row["destination"] is not None:
+                destination = row["destination"]
+
             geometry = row["st_asgeojson"]
-            floor = row["floor_id"]
-            
             # The last two shapes returned in the route are multipolygons. But we only wish for the route so we check for linestrings
             if geometry["type"] == "LineString":
                 route_formatted.append({
-                    "floor": floor,
-                    "points": geometry["coordinates"]
+                    "floor": row["floor_id"],
+                    "points": geometry["coordinates"],
                 })
-
-        return route_formatted
+                
+        return route_formatted, destination
 
     def map_query(self, map_sql):
         rows = self.query(map_sql)

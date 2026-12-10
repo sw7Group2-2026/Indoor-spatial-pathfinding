@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getMaps, getRoute } from '@/api/maps'
-import type { RouteSegment, Shape } from '@/types'
+import type { RouteDestination, RouteSegment, Shape } from '@/types'
 import LeafletMap from '@/components/LeafletMap'
 import proj4 from 'proj4'
 import QueryField from '@/components/QueryField'
@@ -27,6 +27,7 @@ export default function App() {
   const [shapes, setShapes] = useState<Shape[]>([])
   const [route, setRoute] = useState<RouteSegment[]>([])
   const [startLocation, setStartLocation] = useState(defaultStartLocation)
+  const [destination, setDestination] = useState<RouteDestination | null>(null)
 
   // Use effects run after the component (in this case app) first appear
   // I.E this is when they people enter the website. 
@@ -59,8 +60,9 @@ export default function App() {
 
   async function onFindRoute(query: string, start: PointOnRoute) {
     try {
-      const { route } = await getRoute(query, start)
+      const { route, destination } = await getRoute(query, start)
       setRoute(route)
+      setDestination(destination)
     } catch (error) {
       console.log(error)
     }
@@ -78,6 +80,7 @@ export default function App() {
             selectedFloor={selectedFloor}
             route={route}
             startLocation={startLocation}
+            destination={destination}
           />
         </div>
 

@@ -25,8 +25,8 @@ def health():
 # and returned to the device for visualization of the route.
 @app.post("/api/route", response_model=RouteResponse)
 def post_route(request: RouteRequestBody) -> RouteResponse:
-    route = navigation_service.handleRoute(request.query, request.start_location)
-    return RouteResponse(route=route)
+    route, destination = navigation_service.handleRoute(request.query, request.start_location)
+    return RouteResponse(route=route, destination=destination)
 
 # Route that gets maps and returns shapes for the frontend that fits to MapResponse type
 @app.get("/api/maps", response_model=MapResponse)

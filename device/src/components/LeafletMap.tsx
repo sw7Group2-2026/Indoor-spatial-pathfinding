@@ -1,7 +1,7 @@
 import { MapContainer, TileLayer, Polygon, Polyline, CircleMarker, Pane, Marker, useMap } from 'react-leaflet'
 import type { LatLngExpression } from 'leaflet'
 import L from 'leaflet'
-import type { Shape, Coordinate, RouteSegment, PointOnRoute } from '@/types'
+import type { Shape, Coordinate, RouteSegment, PointOnRoute, RouteDestination } from '@/types'
 import proj4 from 'proj4'
 import { buildingColours } from '@/building_colours'
 import markerIcon from 'leaflet/dist/images/marker-icon.png'
@@ -22,6 +22,7 @@ type LeafletMapProps = {
   selectedFloor: number
   route: RouteSegment[]
   startLocation: PointOnRoute
+  destination: RouteDestination | null
 }
 
 
@@ -30,6 +31,7 @@ export default function LeafletMap({
   selectedFloor,
   route,
   startLocation,
+  destination,
 }: LeafletMapProps) {
 
 
@@ -43,14 +45,24 @@ export default function LeafletMap({
 
   // Since page rerenders each time a route is gotten, these values update as well
   // Get the last segment of the entire route for desetination
-  const lastSegment = route[route.length - 1]
-  const lastPoint = lastSegment?.points[0]
-  let destination: Coordinate | null = null
-  if (lastPoint) {
-    const [lng, lat] = proj4('EPSG:25832', 'WGS84', lastPoint)
-    destination = [lat, lng]
-  }
+  const destinationSegment = route[route.length - 1]
+  const destinationPositions =
+    destination && destinationSegment?.floor === selectedFloor
+      ? destination.multi_polygon.map((polygon) =>
+          polygon.map((ring) =>
+            ring.map((point): Coordinate => {
+              const [lng, lat] = proj4('EPSG:25832', 'WGS84', point)
+              return [lat, lng]
+            }),
+          ),
+        )
+      : null
 
+  // This just gets center of the destination and places pin there instead
+  const destinationBounds = destinationPositions ? L.polygon(destinationPositions).getBounds() : null
+  const destinationPin = destinationBounds?.isValid() ? destinationBounds.getCenter() : null
+
+  // Main shape transformation for all polygons
   const transformedShapes = shapes
     .filter((shape) => {
       // Don't show exit areas
@@ -162,6 +174,19 @@ export default function LeafletMap({
             }}
           />
         ))}
+        {destinationPositions && (
+      <Polygon
+          renderer={spacesRenderer}
+          positions={destinationPositions}
+          pathOptions={{
+            color: '#dc2626',
+            weight: 2,
+            fillColor: '#dc2626',
+            fillOpacity: 0.2,
+          }}
+          interactive={false}
+        />
+      )}
       <Polyline
         pane="routes"
         positions={points}
@@ -181,9 +206,9 @@ export default function LeafletMap({
         />
       )}
 
-      {destination && lastSegment?.floor === selectedFloor && (
+      {destinationPin && (
         <Marker
-          position={destination}
+          position={destinationPin}
           icon={destIcon}
           alt="Destination"
         />

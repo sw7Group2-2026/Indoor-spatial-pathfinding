@@ -18,8 +18,8 @@ class NavigationService():
     def handleRoute(self, query_string, start_location):  
         queryResult = self.queryHandler.query(query_string)
         route_sql, params_list = get_parameterised_routing_sql(start_location,queryResult)
-        route = self.db.route_query(route_sql, params_list)
-        return route
+        route, destination = self.db.route_query(route_sql, params_list)
+        return route, destination
     
 
     # This uses the map query, which takes the required sql for getting maps and formats it into a shape that the frontend accepts

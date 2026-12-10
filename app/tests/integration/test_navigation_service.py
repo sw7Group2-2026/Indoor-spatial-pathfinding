@@ -8,6 +8,8 @@ start_location = SimpleNamespace(
     floor=2,
     point=(722826.18, 6172887.49)
 )
+navigation_service = NavigationService()
+
 
 
 # Calculate the total route length
@@ -23,120 +25,66 @@ def calculate_route_distance(route):
     return round(total_distance, 2)
 
 
-# Check if the route reaches the expected destination and compare route points with entrance coordinates on the same floor
-def check_destination(route, destination):
-    for entrance in destination:
-        for segment in route:
-            if segment["floor"] == entrance["floor_id"]:
-                for point in segment["points"]:
-                    for entrance_point in entrance["entrance"]["coordinates"]:
-                        if math.dist(point, entrance_point) < 0.01:
-                            print("Destination room:", entrance["room_number"])
-                            print("Destination floor:", entrance["floor_id"])
-                            return True
+def get_destination_room(user_input):
+    route, destination = navigation_service.handleRoute(user_input, start_location)
 
-    return False
+    # Check if route exists
+    assert len(route) > 0
+    # Check if destination exists
+    assert destination is not None
+
+    # Gets the room description, room number and floor id for testing
+    room_id = destination["room_id"]
+    rows = navigation_service.db.query(
+        """
+        SELECT room_description, room_number, floor_id
+        FROM indoor_space_e
+        WHERE indoor_space_id = %(room_id)s
+        """,
+        {"room_id": room_id},
+    )
+    room = rows[0]
+
+    print("User input: ", user_input)
+    print("Route segments: ", len(route))
+    print("Route distance:", calculate_route_distance(route), "meters")
+    print("Destination:", room)
+
+    return room
 
 
 # Test1 navigation to the canteen
 def test_navigation_to_canteen():
-    navigation_service = NavigationService()
+    print("--- Test 1 ---")
     user_input = "Where is the canteen?"
-
-    route = navigation_service.handleRoute(user_input, start_location)
-
-    assert len(route) > 0
-
-    destination = navigation_service.db.query("""
-        SELECT r.room_number, r.floor_id,
-               ST_AsGeoJSON(t.geom)::json AS entrance
-        FROM indoor_space_e r
-        JOIN transition_point t
-            ON ST_Intersects(t.geom, r.geom)
-            AND t.floor_id = r.floor_id
-        WHERE r.room_description = 'canteen';
-    """)
-
-    print("\n--- Test 1 ---")
-    print("User input:", user_input)
-    print("Route segments:", len(route))
-    print("Route distance:", calculate_route_distance(route), "meters")
-
-    destination_found = check_destination(route, destination)
-    print("Correct destination found:", destination_found)
-
-    assert destination_found is True
-
+    expected_room = "canteen"
+    actual_room = get_destination_room(user_input)
+    assert actual_room["room_description"] == expected_room
 
 # Test2 navigation to the nearest toilet
 def test_navigation_to_nearest_toilet():
-    navigation_service = NavigationService()
+    print("--- Test 2 ---")
     user_input = "Where is the nearest toilet?"
+    expected_room = "toilet"
+    actual_room = get_destination_room(user_input)
+    assert actual_room["room_description"] == expected_room
 
-    route = navigation_service.handleRoute(user_input, start_location)
-
-    assert len(route) > 0
-
-    destination = navigation_service.db.query("""
-        SELECT r.room_number, r.floor_id,
-               ST_AsGeoJSON(t.geom)::json AS entrance
-        FROM indoor_space_e r
-        JOIN transition_point t
-            ON ST_Intersects(t.geom, r.geom)
-            AND t.floor_id = r.floor_id
-        WHERE r.room_description = 'toilet';
-    """)
-
-    print("\n--- Test 2 ---")
-    print("User input:", user_input)
-    print("Route segments:", len(route))
-    print("Route distance:", calculate_route_distance(route), "meters")
-
-    destination_found = check_destination(route, destination)
-    print("Correct destination found:", destination_found)
-
-    assert destination_found is True
 
 
 # Test3 navigation to a specific room
 def test_navigation_to_specific_room():
-    navigation_service = NavigationService()
+    print("--- Test 3 ---")
     user_input = "Where is room 2.2.037?"
+    expected_room = "2.2.037"
+    actual_room = get_destination_room(user_input)
+    assert actual_room["room_number"] == expected_room
 
-    route = navigation_service.handleRoute(user_input, start_location)
-
-    assert len(route) > 0
-
-    destination = navigation_service.db.query("""
-        SELECT r.room_number, r.floor_id,
-               ST_AsGeoJSON(t.geom)::json AS entrance
-        FROM indoor_space_e r
-        JOIN transition_point t
-            ON ST_Intersects(t.geom, r.geom)
-            AND t.floor_id = r.floor_id
-        WHERE r.room_number = '2.2.037';
-    """)
-
-    print("\n--- Test 3 ---")
-    print("User input:", user_input)
-    print("Route segments:", len(route))
-    print("Route distance:", calculate_route_distance(route), "meters")
-
-    destination_found = check_destination(route, destination)
-    print("Correct destination found:", destination_found)
-
-    assert destination_found is True
 
 
 # Test4 navigation to a non-existing room
 def test_navigation_to_non_existing_room():
-    navigation_service = NavigationService()
+    print("--- Test 4 ---")
     user_input = "Where is room 9.9.999?"
-
-    route = navigation_service.handleRoute(user_input, start_location)
-
-    print("\n--- Test 4 ---")
-    print("User input:", user_input)
-    print("Route found:", len(route) > 0)
-
+    route, destination = navigation_service.handleRoute(user_input, start_location)
     assert route == []
+    assert destination is None

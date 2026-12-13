@@ -63,6 +63,7 @@ export default function LeafletMap({
   const destinationPin = destinationBounds?.isValid() ? destinationBounds.getCenter() : null
 
   // Main shape transformation for all polygons
+  // This changes whenever selectedFloor changes because react rerenders it.
   const transformedShapes = shapes
     .filter((shape) => {
       // Don't show exit areas

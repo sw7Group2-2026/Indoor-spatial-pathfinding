@@ -16,8 +16,22 @@ class NavigationService():
     # the routing then returns appropriate routing that produces the shortest path to destination found
     # during interpreting. This is then queried to the database and returned.
     def handleRoute(self, query_string, start_location):  
-        queryResult = self.queryHandler.query(query_string)
-        route_sql, params_list = get_parameterised_routing_sql(start_location,queryResult)
+        query_result = self.queryHandler.query(query_string)
+
+        # Check that there are any filters, otherwise just return none.
+        has_destination_filter = any((
+            query_result.room_number,
+            query_result.room_description,
+            query_result.feature_type,
+            query_result.building_name,
+            query_result.address,
+            query_result.floor_number is not None,
+        ))
+
+        if not has_destination_filter:
+            return [], None
+        
+        route_sql, params_list = get_parameterised_routing_sql(start_location,query_result)
         route, destination = self.db.route_query(route_sql, params_list)
         return route, destination
     

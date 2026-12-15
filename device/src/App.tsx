@@ -28,6 +28,10 @@ export default function App() {
   const [route, setRoute] = useState<RouteSegment[]>([])
   const [startLocation, setStartLocation] = useState(defaultStartLocation)
   const [destination, setDestination] = useState<RouteDestination | null>(null)
+  
+  // Used for route loading
+  const [isLoading, setIsLoading] = useState(false)
+  const [routeError, setRouteError] = useState<string | null>(null)
 
   // Use effects run after the component (in this case app) first appear
   // I.E this is when they people enter the website. 
@@ -59,12 +63,26 @@ export default function App() {
   }, []);
 
   async function onFindRoute(query: string, start: PointOnRoute) {
+    if (isLoading) return
+
+    setIsLoading(true)
+    setRouteError(null)
+
     try {
-      const { route, destination } = await getRoute(query, start)
-      setRoute(route)
-      setDestination(destination)
+      const { route: nextRoute, destination: nextDestination } =
+        await getRoute(query, start)
+
+      setRoute(nextRoute)
+      setDestination(nextRoute.length > 0 ? nextDestination : null)
+
+      if (nextRoute.length === 0) {
+        setRouteError('No route found. Try a different destination.')
+      }
     } catch (error) {
-      console.log(error)
+      console.error(error)
+      setRouteError('Could not load the route. Please try again.')
+    } finally {
+      setIsLoading(false)
     }
   }
   proj4.defs('EPSG25832', "+proj=utm +zone=32 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs +type=crs");
@@ -74,34 +92,58 @@ export default function App() {
   return (
     <main className="mx-auto max-w-xl p-4">
       <div className="relative h-[90dvh] overflow-hidden rounded-xl bg-gray-200">
-        <div className="relative z-0 h-full w-full">
-          <LeafletMap
-            shapes={shapes}
-            selectedFloor={selectedFloor}
-            route={route}
-            startLocation={startLocation}
-            destination={destination}
-          />
+        <div className="relative z-0 h-full w-full" inert={isLoading}>
+          <div className="relative z-0 h-full w-full">
+            <LeafletMap
+              shapes={shapes}
+              selectedFloor={selectedFloor}
+              route={route}
+              startLocation={startLocation}
+              destination={destination}
+            />
+          </div>
+
+          <div className="absolute bottom-3 right-3 grid gap-2">
+            {floors.map((floor) => (
+              <button
+                key={floor}
+                type="button"
+                aria-pressed={selectedFloor === floor}
+                onClick={() => setSelectedFloor(floor)}
+                className="size-11 rounded-full bg-white aria-pressed:bg-gray-900 aria-pressed:text-white"
+              >
+                {floor}
+              </button>
+            ))}
+          </div>
+
+          <MapLegend />
         </div>
 
-        <div className="absolute bottom-3 right-3 grid gap-2">
-          {floors.map((floor) => (
-            <button
-              key={floor}
-              type="button"
-              aria-pressed={selectedFloor === floor}
-              onClick={() => setSelectedFloor(floor)}
-              className="size-11 rounded-full bg-white aria-pressed:bg-gray-900 aria-pressed:text-white"
+        {isLoading && (
+          <div className="absolute inset-0 z-10 grid place-items-center bg-black/10">
+            <p role="status" className="rounded-lg bg-white px-4 py-2 shadow">
+              Loading route…
+            </p>
+          </div>
+        )}
+
+        {routeError && (
+          <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center px-4">
+            <p
+              role="alert"
+              className="rounded-lg bg-red-50 px-4 py-2 text-center text-sm text-red-900 shadow"
             >
-              {floor}
-            </button>
-          ))}
-        </div>
-          <MapLegend/>
+              {routeError}
+            </p>
+          </div>
+        )}
       </div>
+
       <QueryField
         startLocation={startLocation}
         onFindRoute={onFindRoute}
+        isLoading={isLoading}
       />
     </main>
   )

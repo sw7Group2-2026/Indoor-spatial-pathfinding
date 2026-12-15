@@ -6,32 +6,54 @@ import proj4 from 'proj4'
 import QueryField from '@/components/QueryField'
 import type { PointOnRoute } from '@/types'
 import MapLegend from '@/components/MapLegend'
-import { findNearbyStart, getGpsStart } from '@/api/startLocation'
 
 const floors = [2,1]
 
 
 // This data below for points is simply for testing to have some base values
 const defaultStartLocation: PointOnRoute = {
-  floor: 2,
-  point: [722826.18, 6172887.49],
+  floor: 1,
+  point: [722900.12,  6172872.71],
 }
-
-const useGpsLocation = false
 
 export default function App() {
   // The first usestate is used to update which current floor is selected. Default value is 1 (floor 1)
   // Second is used to define the map shapes used for leaflet. This has type Shape array and is empty to start
   // Third usestate is used for storing errors from the map in case the data is all messed up
-  const [selectedFloor, setSelectedFloor] = useState(2)
+  const [startLocation] = useState(getInitialStartLocation)
+  const [selectedFloor, setSelectedFloor] = useState(startLocation.floor)
   const [shapes, setShapes] = useState<Shape[]>([])
   const [route, setRoute] = useState<RouteSegment[]>([])
-  const [startLocation, setStartLocation] = useState(defaultStartLocation)
   const [destination, setDestination] = useState<RouteDestination | null>(null)
   
   // Used for route loading
   const [isLoading, setIsLoading] = useState(false)
   const [routeError, setRouteError] = useState<string | null>(null)
+
+
+  // Example url for testing. IP_OF_HOST/?floor=2&x=722826.18&y=6172887.49
+  // Gets a room on second floor
+  // Gets start location frmo the parameters
+  function getInitialStartLocation(): PointOnRoute {
+    const params = new URLSearchParams(window.location.search)
+    const floor = params.get('floor')
+    const x = params.get('x')
+    const y = params.get('y')
+
+    if (!floor?.trim() || !x?.trim() || !y?.trim()) {
+      return defaultStartLocation
+    }
+
+    const floorNumber = Number(floor)
+    const point: PointOnRoute['point'] = [Number(x), Number(y)]
+
+    // Return default start location if there isn't anything in the parameters
+    if (!floors.includes(floorNumber) || !point.every(Number.isFinite)) {
+      return defaultStartLocation
+    }
+
+    return { floor: floorNumber, point }
+  }
 
   // Use effects run after the component (in this case app) first appear
   // I.E this is when they people enter the website. 
@@ -43,18 +65,6 @@ export default function App() {
       try {
         const mapData = await getMaps()
         setShapes(mapData.shapes)
-
-        if (useGpsLocation) {
-          const gpsStart = await getGpsStart(defaultStartLocation.floor)
-
-          if (gpsStart) {
-            const nearbyStart = findNearbyStart(gpsStart, mapData.shapes)
-
-            if (nearbyStart) {
-              setStartLocation(nearbyStart)
-            }
-          }
-        }
       } catch (error){
         console.log(error)
       }

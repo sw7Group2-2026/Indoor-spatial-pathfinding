@@ -2,7 +2,7 @@ import L from 'leaflet'
 
 export const markerColours = {
   start: '#dc2626',
-  destination: '#15803d',
+  destination: '#dc2626',
 }
 
 export function createStartIcon(colour = markerColours.start) {

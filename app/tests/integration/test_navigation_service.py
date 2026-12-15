@@ -61,11 +61,11 @@ def test_navigation_to_canteen():
     actual_room = get_destination_room(user_input)
     assert actual_room["room_description"] == expected_room
 
-# Test2 navigation to the nearest toilet
-def test_navigation_to_nearest_toilet():
+# Test2 navigation to the nearest office
+def test_navigation_to_nearest_office():
     print("--- Test 2 ---")
-    user_input = "Where is the nearest toilet?"
-    expected_room = "toilet"
+    user_input = "Where is the nearest office?"
+    expected_room = "office"
     actual_room = get_destination_room(user_input)
     assert actual_room["room_description"] == expected_room
 
@@ -74,8 +74,8 @@ def test_navigation_to_nearest_toilet():
 # Test3 navigation to a specific room
 def test_navigation_to_specific_room():
     print("--- Test 3 ---")
-    user_input = "Where is room 2.2.037?"
-    expected_room = "2.2.037"
+    user_input = "Where is room 2.2.107?"
+    expected_room = "2.2.107"
     actual_room = get_destination_room(user_input)
     assert actual_room["room_number"] == expected_room
 

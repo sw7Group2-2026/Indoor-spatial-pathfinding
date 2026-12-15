@@ -1,11 +1,10 @@
-import { MapContainer, TileLayer, Polygon, Polyline, CircleMarker, Pane, Marker, useMap } from 'react-leaflet'
+import { MapContainer, TileLayer, Polygon, Polyline, Pane, Marker } from 'react-leaflet'
 import type { LatLngExpression } from 'leaflet'
 import L from 'leaflet'
 import type { Shape, Coordinate, RouteSegment, PointOnRoute, RouteDestination } from '@/types'
 import proj4 from 'proj4'
 import { buildingColours } from '@/building_colours'
-import markerIcon from 'leaflet/dist/images/marker-icon.png'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import 'leaflet-rotate'
 import { createDestinationIcon, createStartIcon } from '@/assets/mapMarkers'
 

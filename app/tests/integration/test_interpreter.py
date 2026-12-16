@@ -44,7 +44,7 @@ def test_interpreter_no_room_number():
     db = SupaDatabaseHandler()
     interpreter = InputInterpreter(db, debug=True)
 
-    user_input = "Where am I?"
+    user_input = "Where is the nearest kitchen?"
     result = interpreter.query(user_input)
 
     print("\nEnd result:", result)
@@ -105,6 +105,36 @@ def test_interpreter_unavailable_attribute():
 
     assert result.feature_type is None
     assert result.room_description is None
+
+
+# Test 9: Testing if the Interpreter can identify a room
+# description based on the user's intention.
+def test_interpreter_implicit_room_description():
+    db = SupaDatabaseHandler()
+    interpreter = InputInterpreter(db, debug=True)
+
+    user_input = "Where can I buy some lunch?"
+    result = interpreter.query(user_input)
+
+    print("\nEnd result:", result)
+
+    assert result.room_description is not None
+    assert "canteen" in result.room_description
+
+
+# Test 10: Testing if the Interpreter can identify a feature
+# based on the user's intention.
+def test_interpreter_implicit_feature():
+    db = SupaDatabaseHandler()
+    interpreter = InputInterpreter(db, debug=True)
+
+    user_input = "Where can I borrow a book?"
+    result = interpreter.query(user_input)
+
+    print("\nEnd result:", result)
+
+    assert result.feature_type is not None
+    assert "library" in result.feature_type
 
 # Test integration between first LLM layer and ChromaDB
 def test_interpreter_single_attribute_retrieval():

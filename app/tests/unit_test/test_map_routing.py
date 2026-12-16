@@ -200,39 +200,8 @@ def test_multiple_map_geometries(mock_db_query):
     assert result[1]["space_type"] == "corridor"
 
 
+# TEST HAS BEEN REMOVED SINCE THE MULTIPOLYGONS SHOULD BE USED
 # Test 3. Check if the function only returns geometries representing
-# the route (LineStrings) and filters out MultiPolygons
-def test_filtering_of_route_geometries(mock_db_query):
-    route_coordinates = [[0, 0], [4, 0], [4, 4]]
-
-    room_coordinates = [[[
-        [0, 0], [4, 0], [4, 4], [0, 4], [0, 0]
-    ]]]
-
-    mock_db_query.return_value = [
-        {
-            "floor_id": 2,
-            "st_asgeojson": {
-                "type": "LineString",
-                "coordinates": route_coordinates
-            }
-        },
-        {
-            "floor_id": 2,
-            "st_asgeojson": {
-                "type": "MultiPolygon",
-                "coordinates": room_coordinates
-            }
-        }
-    ]
-
-    db = SupaDatabaseHandler()
-    result = db.route_query("route SQL", {})
-
-    assert len(result) == 1
-    assert result[0]["floor"] == 2
-    assert result[0]["points"] == route_coordinates
-
 
 # Test 4. Check how route_query handles the situation
 # when no route geometries are returned from the database
@@ -240,6 +209,7 @@ def test_empty_route_response(mock_db_query):
     mock_db_query.return_value = []
 
     db = SupaDatabaseHandler()
-    result = db.route_query("route SQL", {})
+    route, destination = db.route_query("route SQL", {})
 
-    assert result == []
+    assert route == []
+    assert destination is None

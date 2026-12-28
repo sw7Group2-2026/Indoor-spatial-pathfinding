@@ -2,9 +2,8 @@ from typing import Literal
 from fastapi import FastAPI
 from pydantic import BaseModel
 from database.supa_db_handler import SupaDatabaseHandler
-from database.routing_algorithm import get_parameterised_routing_sql
 from interpreter.input_interpreter import InputInterpreter
-from NavigationService import NavigationService
+from navigation_service import NavigationService
 from api.types import MapResponse, RouteRequestBody, RouteResponse
 
 app = FastAPI()

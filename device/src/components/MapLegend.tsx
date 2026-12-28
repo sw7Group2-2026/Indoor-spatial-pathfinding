@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { Drawer as DrawerPrimitive } from '@base-ui/react/drawer'
-import { buildingColours } from '@/map_utils/building_colours'
+import { buildingColours } from '@/building_colours'
 import { Drawer, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer'
 
 const handleClass =

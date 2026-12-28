@@ -29,7 +29,7 @@ class MapResponse(BaseModel):
 
 class PointOnRoute(BaseModel):
     floor: int
-    point: Position
+    point: Point
 
 # Change for points to hold just tuples.
 class RouteSegment(BaseModel):

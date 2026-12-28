@@ -63,19 +63,17 @@ class SupaDatabaseHandler(DatabaseHandler):
     def map_query(self, map_sql):
         rows = self.query(map_sql)
         shapes = []
-
-        # This loops through the geometries returned from the database
-        # It then formats it in a way that the frontend can interpret
+        
+        # This loop formats the map data into shapes,
+        # such that the web application can easier visualize it
         for row in rows:
             geometry = row["geometry"]
             coordinates = geometry["coordinates"]
+
             shapes.append({
-                "floor": row["floor"],
+                "floor_visibility": row["floor_visibility"],
                 "space_type": row["space_type"],
                 "multipolygon": coordinates,
-                "transition_area_floor_restriction": row[
-                    "transition_area_floor_restriction"
-                ],
             })
 
         return shapes

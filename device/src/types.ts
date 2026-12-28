@@ -14,16 +14,15 @@
 //     selectedFloor: number
 //   }
 
-export type Coordinate = [number, number]
-export type LinearRing = Coordinate[]
-export type PolygonCoordinates = LinearRing[]
-export type MultiPolygonCoordinates = PolygonCoordinates[]
+export type Point = [number, number]
+export type LinearRing = Point[]
+export type Polygon = LinearRing[]
+export type MultiPolygon = Polygon[]
 
 export interface Shape {
-    floor: number | null
+    floor_visibility: number[]
     space_type: string | null
-    multipolygon: MultiPolygonCoordinates
-    transition_area_floor_restriction: number[] | null
+    multipolygon: MultiPolygon
 }
 
 export interface MapResponse {
@@ -33,12 +32,12 @@ export interface MapResponse {
 
 export interface RouteSegment {
     floor: number
-    points: Coordinate[]
+    points: Point[]
 }
 
 export interface RouteDestination {
   room_id: number
-  multi_polygon: MultiPolygonCoordinates
+  multi_polygon: MultiPolygon
 }
 
 export interface RouteResponse {
@@ -48,5 +47,5 @@ export interface RouteResponse {
 
 export interface PointOnRoute {
   floor: number
-  point: Coordinate
+  point: Point
 }

@@ -20,9 +20,9 @@ services:
         - python
         - "-c"
         - "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=2).close()"
-  frontend:
+  device:
     build:
-      context: ./frontend
+      context: ./device
       dockerfile: Dockerfile
     ports:
       - "5173:5173"

@@ -1,30 +1,24 @@
-import { useState } from 'react'
 import type { PointOnRoute } from '@/types'
 
 interface QueryFieldProps {
   startLocation: PointOnRoute
   onFindRoute: (query: string, startLocation: PointOnRoute) => Promise<void>
+  isLoading: boolean
 }
 
 export default function QueryField({
   startLocation,
   onFindRoute,
+  isLoading,
 }: QueryFieldProps) {
-  const [isLoading, setIsLoading] = useState(false)
+  async function handleRouteSubmit(formData: FormData) {
+    const value = formData.get('query')
+    const query = typeof value === 'string' ? value.trim() : ''
 
-    async function handleRouteSubmit(formData: FormData) {
-        const value = formData.get('query')
-        const query = typeof value === 'string' ? value.trim() : ''
+    if (!query || isLoading) return
 
-        if (!query || isLoading) return
-
-        setIsLoading(true)
-        try {
-            await onFindRoute(query, startLocation)
-        } finally {
-            setIsLoading(false)
-        }
-    }
+    await onFindRoute(query, startLocation)
+  }
 
   return (
     <form

@@ -734,7 +734,8 @@ def get_parameterised_routing_sql(start_location, queryResult):
         target_room_geom as(
             SELECT 
             i.geom,
-            i.floor_id    
+            i.floor_id,
+            i.indoor_space_id AS target_room_id
             FROM spatial_join_target_loc_node tn 
             RIGHT JOIN (
                 SELECT
@@ -746,9 +747,32 @@ def get_parameterised_routing_sql(start_location, queryResult):
             JOIN indoor_space i ON ST_Intersects(tn.geom,i.geom) WHERE tn.floor_id = i.floor_id
         )
 
-        SELECT ST_AsGeoJSON(b.geom)::json, floor_id FROM both_routes b JOIN final_route f ON b.using_transition_area=f.using_transition_area
-            UNION ALL SELECT ST_AsGeoJSON(geom)::json, floor_id FROM start_room_geom
-            UNION ALL SELECT ST_AsGeoJSON(geom)::json, floor_id FROM target_room_geom;
+        SELECT 
+                ST_AsGeoJSON(b.geom)::json, 
+                floor_id,
+                NULL::json AS destination
+            FROM both_routes b
+            JOIN final_route f ON b.using_transition_area=f.using_transition_area
+            
+            UNION ALL 
+
+            SELECT 
+                ST_AsGeoJSON(geom)::json, 
+                floor_id,
+                NULL::json AS destination 
+            FROM start_room_geom
+            
+            UNION ALL 
+            
+            SELECT
+                ST_AsGeoJSON(geom)::json,
+                floor_id,
+                json_build_object(
+                    'room_id', target_room_id,
+                    'multi_polygon', (ST_AsGeoJSON(geom)::json)->'coordinates'
+                )
+            FROM target_room_geom;
+
         --   select geom, floor_id, total_cost from (select * from shortest_path_multiple_floors 
         --           union all select * from shortest_path_geom) where floor_id=2
                 -- union all select geom, floor_id, NULL as total_cost from indoor_navigation.indoor_space where floor_id=2

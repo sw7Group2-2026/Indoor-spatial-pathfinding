@@ -138,19 +138,20 @@ def test_map_multipolygon_cutout_preserval(mock_db_query):
     coordinates = [[outer_ring, cutout]]
 
     mock_db_query.return_value = [{
-        "floor": None,
+        "floor_visibility": [1, 2],
         "space_type": "stairs",
-        "geometry": {"type": "MultiPolygon", "coordinates": coordinates},
-        "transition_area_floor_restriction": [1, 2],
+        "geometry": {
+            "type": "MultiPolygon",
+            "coordinates": coordinates,
+        },
     }]
 
     db = SupaDatabaseHandler()
 
     assert db.map_query("map SQL") == [{
-        "floor": None,
+        "floor_visibility": [1, 2],
         "space_type": "stairs",
         "multipolygon": [[outer_ring, cutout]],
-        "transition_area_floor_restriction": [1, 2],
     }]
 
 
@@ -167,22 +168,20 @@ def test_multiple_map_geometries(mock_db_query):
 
     mock_db_query.return_value = [
         {
-            "floor": 2,
+            "floor_visibility": [2],
             "space_type": "room",
             "geometry": {
                 "type": "MultiPolygon",
                 "coordinates": room_coordinates
             },
-            "transition_area_floor_restriction": None,
         },
         {
-            "floor": 2,
+            "floor_visibility": [2],
             "space_type": "corridor",
             "geometry": {
                 "type": "MultiPolygon",
                 "coordinates": corridor_coordinates
             },
-            "transition_area_floor_restriction": None,
         }
     ]
 
@@ -192,11 +191,11 @@ def test_multiple_map_geometries(mock_db_query):
     assert len(result) == 2
 
     assert result[0]["multipolygon"] == room_coordinates
-    assert result[0]["floor"] == 2
+    assert result[0]["floor_visibility"] == [2]
     assert result[0]["space_type"] == "room"
 
     assert result[1]["multipolygon"] == corridor_coordinates
-    assert result[1]["floor"] == 2
+    assert result[1]["floor_visibility"] == [2]
     assert result[1]["space_type"] == "corridor"
 
 

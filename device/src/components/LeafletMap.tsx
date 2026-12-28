@@ -1,7 +1,7 @@
 import { MapContainer, TileLayer, Polygon, Polyline, Pane, Marker } from 'react-leaflet'
 import type { LatLngExpression } from 'leaflet'
 import L from 'leaflet'
-import type { Shape, Coordinate, RouteSegment, PointOnRoute, RouteDestination } from '@/types'
+import type { Shape, Point, RouteSegment, PointOnRoute, RouteDestination } from '@/types'
 import proj4 from 'proj4'
 import { buildingColours } from '@/building_colours'
 import { useState } from 'react'
@@ -16,7 +16,7 @@ const rotationOptions = {
   rotateControl: true,
 }
 
-type LeafletMapProps = {
+interface LeafletMapProps {
   shapes: Shape[]
   selectedFloor: number
   route: RouteSegment[]
@@ -49,7 +49,7 @@ export default function LeafletMap({
     destination && destinationSegment?.floor === selectedFloor
       ? destination.multi_polygon.map((polygon) =>
           polygon.map((ring) =>
-            ring.map((point): Coordinate => {
+            ring.map((point): Point => {
               const [lng, lat] = proj4('EPSG:25832', 'WGS84', point)
               return [lat, lng]
             }),
@@ -64,36 +64,22 @@ export default function LeafletMap({
   // Main shape transformation for all polygons
   // This changes whenever selectedFloor changes because react rerenders it.
   const transformedShapes = shapes
-    .filter((shape) => {
-      // Don't show exit areas
-      if (shape.space_type === 'exit_area') {
-        return false
-      }
-
-      // Display building regardless of floor
-      if (shape.space_type === 'building') {
-        return true
-      }
-
-      // Check transition area floor restrictions
-      const allowedFloors = shape.transition_area_floor_restriction
-      if (allowedFloors !== null) {
-        return allowedFloors.includes(selectedFloor)
-      }
-
-      // Display shapes on the selected floor
-      return shape.floor === selectedFloor
-    })
-    .filter((shape) =>
-      Array.isArray(shape.multipolygon) && shape.multipolygon.length > 0
+    .filter(shape =>
+      // This filters shapes based on floor visibility and excludes exit areas
+      // Includes checks if the array has the variable
+      shape.space_type !== 'exit_area' &&
+      shape.floor_visibility.includes(selectedFloor)
     )
-    .map((shape) => ({
+    .filter(shape =>
+      Array.isArray(shape.multipolygon) &&
+      shape.multipolygon.length > 0
+    )
+    .map(shape => ({
       ...shape,
-      // Keep the polygons and rings intact while converting each point for Leaflet.
-      leafletMultiPolygon: shape.multipolygon.map((polygon) =>
-        polygon.map((ring) =>
-          ring.map(([x, y]): Coordinate => {
-            const [lng, lat] = proj4('EPSG:25832', 'WGS84', [x, y])
+      leafletMultiPolygon: shape.multipolygon.map(polygon =>
+        polygon.map(ring =>
+          ring.map((point): Point => {
+            const [lng, lat] = proj4('EPSG:25832', 'WGS84', point)
             return [lat, lng]
           })
         )
@@ -103,7 +89,7 @@ export default function LeafletMap({
   const points: LatLngExpression[][] = route
     .filter((segment) => segment.floor === selectedFloor)
     .map((segment) =>
-      segment.points.map(([x, y]): Coordinate => {
+      segment.points.map(([x, y]): Point => {
         const [lng, lat] = proj4('EPSG:25832', 'WGS84', [x, y])
         return [lat, lng]
       })

@@ -1,5 +1,5 @@
 from types import SimpleNamespace
-from NavigationService import NavigationService
+from app.navigation_service import NavigationService
 import math
 
 

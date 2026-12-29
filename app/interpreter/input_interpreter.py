@@ -1,3 +1,4 @@
+
 from dataclasses import dataclass
 from interpreter.collection_handler import CollectionHandler
 from interpreter.models.llama import Llama
@@ -26,6 +27,12 @@ class QueryResult:
     accessibility: bool | None = None
     feature_type: list[str] | None = None
     room_description: list[str] | None = None
+
+    def is_empty(self):
+        for value in vars(self).values():
+             if value is not None:
+                  return False
+        return True
 
 # Interpreter object with a debug flag for printing intermediate steps
 class InputInterpreter:
@@ -97,12 +104,7 @@ class InputInterpreter:
         # Search separately in the collection for each given attribute
         response = self.collection.query_response(attributes)
 
-        if self.debug:
-            # TODO: Remove the TESTING print
-            print("\n TESTING: ", response["documents"])
-            self._log_chroma_results(attributes, response)
-
-        # Flatten ChromaDB results into one list TODO: Fix wording based on TESTING
+        # Flatten ChromaDB results into one list
         all_results = zip(response["documents"], response["metadatas"])
 
         # Select candidates: Only first result for each search
@@ -123,19 +125,3 @@ class InputInterpreter:
             PROMPT_ENGINEERING_VALIDATION,
             RESPONSE_FORMAT_VALIDATION
         )
-
-    # Prints distances for the results in ChromaDB
-    @staticmethod
-    def _log_chroma_results(attributes, response):
-        print("ChromaDB results:")
-
-        for word, documents, metadatas, distances in zip(
-            attributes,
-            response["documents"],
-            response["metadatas"],
-            response["distances"],
-        ):
-            print(f"\nSÃ¸gning: {word}")
-
-            for document, metadata, distance in zip(documents, metadatas, distances):
-                print(f"{document}, {metadata}: {distance:.4f}")

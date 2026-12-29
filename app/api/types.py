@@ -34,7 +34,7 @@ class PointOnRoute(BaseModel):
 # Change for points to hold just tuples.
 class RouteSegment(BaseModel):
     floor: int
-    points: list[list[float]]
+    points: list[Point]
 
 class RouteDestination(BaseModel):
     room_id: int

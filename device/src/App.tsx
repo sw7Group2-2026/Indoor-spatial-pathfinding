@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { getMaps, getRoute } from '@/api/maps'
-import type { RouteDestination, RouteSegment, Shape } from '@/types'
+import type { PointOnRoute, RouteDestination, RouteSegment, Shape } from '@/types'
+
 import LeafletMap from '@/components/LeafletMap'
-import proj4 from 'proj4'
 import QueryField from '@/components/QueryField'
-import type { PointOnRoute } from '@/types'
 import MapLegend from '@/components/MapLegend'
+
+import { getStartLocation, toLeafletPolygon } from '@/map_utils/mapDataUtils'
 
 const floors = [2,1]
 
@@ -17,43 +18,25 @@ const defaultStartLocation: PointOnRoute = {
 }
 
 export default function App() {
-  // The first usestate is used to update which current floor is selected. Default value is 1 (floor 1)
-  // Second is used to define the map shapes used for leaflet. This has type Shape array and is empty to start
-  // Third usestate is used for storing errors from the map in case the data is all messed up
-  const [startLocation] = useState(getInitialStartLocation)
+  // Gets the starting location from the URL parameters.
+  // If no valid parameters are provided we use the default starting location.
+  const [startLocation] = useState(() => getStartLocation(defaultStartLocation, floors))
+
+  // Used to update which floor is currently selected
   const [selectedFloor, setSelectedFloor] = useState(startLocation.floor)
+
+  // Used to store the map shapes used for Leaflet.
   const [shapes, setShapes] = useState<Shape[]>([])
+
+  // Used for storing the route segments and destination
   const [route, setRoute] = useState<RouteSegment[]>([])
   const [destination, setDestination] = useState<RouteDestination | null>(null)
-  
+
   // Used for route loading
   const [isLoading, setIsLoading] = useState(false)
   const [routeError, setRouteError] = useState<string | null>(null)
+  
 
-
-  // Example url for testing. IP_OF_HOST/?floor=2&x=722826.18&y=6172887.49
-  // Gets a room on second floor
-  // Gets start location frmo the parameters
-  function getInitialStartLocation(): PointOnRoute {
-    const params = new URLSearchParams(window.location.search)
-    const floor = params.get('floor')
-    const x = params.get('x')
-    const y = params.get('y')
-
-    if (!floor?.trim() || !x?.trim() || !y?.trim()) {
-      return defaultStartLocation
-    }
-
-    const floorNumber = Number(floor)
-    const point: PointOnRoute['point'] = [Number(x), Number(y)]
-
-    // Return default start location if there isn't anything in the parameters
-    if (!floors.includes(floorNumber) || !point.every(Number.isFinite)) {
-      return defaultStartLocation
-    }
-
-    return { floor: floorNumber, point }
-  }
 
   // Use effects run after the component (in this case app) first appear
   // I.E this is when they people enter the website. 
@@ -61,31 +44,42 @@ export default function App() {
   // Since we'll need to switch anyways between floors. The empty brackets at the end of this
   // Use effect means it won't trigger again (unless the page is reloaded)
   useEffect(() => {
-    async function loadMapData(){
+    async function loadMapData() {
       try {
         const mapData = await getMaps()
-        setShapes(mapData.shapes)
-      } catch (error){
-        console.log(error)
+
+        // Map geometries dont change once we've received them from backend
+        // Therefore we convert them once when receiving data
+        // The ...shape just uses spread notation to spread the
+        // floor visibility and space type for every other shape
+        const shapes = mapData.shapes.map(shape => ({
+          ...shape,
+          multipolygon: toLeafletPolygon(shape.multipolygon),
+        }))
+
+        setShapes(shapes)
+      } catch (error) {
+        console.error(error)
       }
     }
-    loadMapData()
-  }, []);
 
-  async function onFindRoute(query: string, start: PointOnRoute) {
+    void loadMapData()
+  }, [])
+
+  async function onFindRoute(query: string) {
     if (isLoading) return
 
     setIsLoading(true)
     setRouteError(null)
 
     try {
-      const { route: nextRoute, destination: nextDestination } =
-        await getRoute(query, start)
+      // The query is gotten through the query parameter which is within the queryfield file
+      const { route, destination } = await getRoute(query, startLocation)
 
-      setRoute(nextRoute)
-      setDestination(nextRoute.length > 0 ? nextDestination : null)
+      setRoute(route)
+      setDestination(route.length > 0 ? destination : null)
 
-      if (nextRoute.length === 0) {
+      if (!route.length) {
         setRouteError('No route found. Try a different destination.')
       }
     } catch (error) {
@@ -95,12 +89,9 @@ export default function App() {
       setIsLoading(false)
     }
   }
-  proj4.defs('EPSG25832', "+proj=utm +zone=32 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs +type=crs");
-
-
 
   return (
-    <main className="mx-auto max-w-xl p-4">
+   <main className="mx-auto w-full max-w-7xl p-4">
       <div className="relative h-[90dvh] overflow-hidden rounded-xl bg-gray-200">
         <div className="relative z-0 h-full w-full" inert={isLoading}>
           <div className="relative z-0 h-full w-full">
@@ -151,7 +142,6 @@ export default function App() {
       </div>
 
       <QueryField
-        startLocation={startLocation}
         onFindRoute={onFindRoute}
         isLoading={isLoading}
       />

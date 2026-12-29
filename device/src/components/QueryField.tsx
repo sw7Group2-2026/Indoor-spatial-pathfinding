@@ -1,33 +1,33 @@
-import type { PointOnRoute } from '@/types'
-
 interface QueryFieldProps {
-  startLocation: PointOnRoute
-  onFindRoute: (query: string, startLocation: PointOnRoute) => Promise<void>
+  onFindRoute: (query: string) => Promise<void>
   isLoading: boolean
 }
 
 export default function QueryField({
-  startLocation,
   onFindRoute,
   isLoading,
 }: QueryFieldProps) {
+
+  // Gets the query from the form and removes any whitespace
+  // at the beginning and end of the query.
   async function handleRouteSubmit(formData: FormData) {
     const value = formData.get('query')
     const query = typeof value === 'string' ? value.trim() : ''
 
+    // Don't submit an empty query or submit another query while loading
     if (!query || isLoading) return
 
-    await onFindRoute(query, startLocation)
+    await onFindRoute(query)
   }
 
   return (
     <form
-        className="mt-4 flex items-end gap-2"
-        onSubmit={(event) => {
-            event.preventDefault()
-            void handleRouteSubmit(new FormData(event.currentTarget))
-        }}
-        >
+      className="mt-4 flex items-end gap-2"
+      onSubmit={(event) => {
+        event.preventDefault()
+        void handleRouteSubmit(new FormData(event.currentTarget))
+      }}
+    >
       <label className="block min-w-0 flex-1">
         <input
           name="query"

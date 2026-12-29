@@ -11,7 +11,7 @@ class NavigationService():
         # Example with debug set to true: InputInterpreter(db=self.db, debug=True)
         self.interpreter = InputInterpreter(db=self.db)
 
-        self.sql_transformer = SQLTransformer(self.db)
+        self.sql_transformer = SQLTransformer()
 
     # The interpreter takes the query and returns the interpreted data from the user query
     # the routing then returns appropriate routing that produces the shortest path to destination found

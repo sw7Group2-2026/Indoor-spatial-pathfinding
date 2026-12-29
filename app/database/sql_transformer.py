@@ -1,5 +1,5 @@
 class SQLTransformer:
-    
+
     def __init__(self):
         pass
 
@@ -804,4 +804,4 @@ class SQLTransformer:
             --           union all select * from shortest_path_geom) where floor_id=2
                     -- union all select geom, floor_id, NULL as total_cost from indoor_navigation.indoor_space where floor_id=2
                     -- union all select geom, 0 as floor_id,  NULL as total_cost from indoor_navigation.transition_area;
-            """, parameter_list
+            """, parameters

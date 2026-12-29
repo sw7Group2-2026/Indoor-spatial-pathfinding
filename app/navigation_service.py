@@ -21,9 +21,11 @@ class NavigationService():
         structured_user_query = self.interpreter.query(query_string)
 
         if structured_user_query.is_empty():
+            print(structured_user_query.feature_type, structured_user_query.room_description)
+            print("NO ROUTE")
             return [], None
 
-        route_sql, params = self.sql_transformer.get_route(start_location, structured_user_query)
+        route_sql, params = self.sql_transformer.get_route_sql(start_location, structured_user_query)
         route, destination = self.db.route_query(route_sql, params)
         return route, destination
     

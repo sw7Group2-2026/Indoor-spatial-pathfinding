@@ -3,48 +3,53 @@ class SQLTransformer:
     def __init__(self):
         pass
 
+    @staticmethod
     def get_map_sql():
-        return """
+        map_sql = """
             SELECT
-                floor_number AS floor,
-                space_type::text AS space_type,
-                ST_AsGeoJSON(geom)::json AS geometry,
-                NULL::integer[] AS transition_area_floor_restriction
-            FROM indoor_space
-                JOIN floor ON indoor_space.floor_id = floor.floor_id
-            WHERE geom IS NOT NULL
+                ARRAY[f.floor_number] AS floor_visibility,
+                s.space_type::text AS space_type,
+                ST_AsGeoJSON(s.geom)::json AS geometry
+            FROM indoor_space s
+            JOIN floor f ON s.floor_id = f.floor_id
+            WHERE s.geom IS NOT NULL AND f.floor_number IS NOT NULL
 
             UNION ALL
 
-
             SELECT
-                NULL AS floor,
+                ARRAY(
+                    SELECT DISTINCT f.floor_number
+                    FROM floor_restriction fr
+                    JOIN floor f ON fr.floor_id = f.floor_id
+                    WHERE fr.transition_area_id = ta.transition_area_id
+                    AND f.floor_number IS NOT NULL
+                    ORDER BY f.floor_number
+                ) AS floor_visibility,
                 CASE
-                    WHEN transition_area.accessibility IS TRUE THEN 'elevator'
-                    WHEN transition_area.accessibility IS FALSE THEN 'stairs'
+                    WHEN ta.accessibility IS TRUE THEN 'elevator'
+                    WHEN ta.accessibility IS FALSE THEN 'stairs'
                     ELSE 'transition'
                 END AS space_type,
-                ST_AsGeoJSON(geom)::json AS geometry,
-                ARRAY(
-                    SELECT floor.floor_number
-                    FROM floor_restriction
-                    JOIN floor ON floor_restriction.floor_id = floor.floor_id
-                    WHERE floor_restriction.transition_area_id = transition_area.transition_area_id
-                    ORDER BY floor.floor_number
-                ) AS transition_area_floor_restriction
-            FROM transition_area
-            WHERE geom IS NOT NULL
+                ST_AsGeoJSON(ta.geom)::json AS geometry
+            FROM transition_area ta
+            WHERE ta.geom IS NOT NULL
 
             UNION ALL
 
             SELECT
-                NULL AS floor,
+                ARRAY(
+                    SELECT DISTINCT f.floor_number
+                    FROM floor f
+                    WHERE f.floor_number IS NOT NULL
+                    ORDER BY f.floor_number
+                ) AS floor_visibility,
                 'building' AS space_type,
-                ST_AsGeoJSON(geom)::json AS geometry,
-                NULL::integer[] AS transition_area_floor_restriction
-            FROM building
-            WHERE geom IS NOT NULL
+                ST_AsGeoJSON(b.geom)::json AS geometry
+            FROM building b
+            WHERE b.geom IS NOT NULL
         """
+
+        return map_sql
     
         
     # Constructs an SQL query from the structured output (user_query) of the interpreter
@@ -72,7 +77,7 @@ class SQLTransformer:
         
 
         # Translate any potential feature types and room descriptions into SQL
-        attribute_sql = self.get_attribute_sql(user_query.feature_types, user_query.room_descriptions) 
+        attribute_sql = self.get_attribute_sql(user_query.feature_type, user_query.room_description) 
 
         # Construct full SQL query for destinations
         destinations_sql = """
@@ -104,13 +109,13 @@ class SQLTransformer:
     # If it is none, then there is no accessibility specification and it can be both elevator and stairs
     # If it is true then it is only elevator
     # If it is false then it is only stairs
-    def get_accessibility_sql(accessibility_bool):
+    def get_accessibility_sql(self, accessibility_bool):
         s_accessibility_sql = """ AND s.accessibility = %(accessibility_bool)s """
         ta_accessibility_sql = """ AND ta.accessibility = %(accessibility_bool)s """
         params = {"accessibility_bool": accessibility_bool}
         return s_accessibility_sql, ta_accessibility_sql,  params
 
-    def get_start_location(startLocation):
+    def get_start_location(self, startLocation):
         point = startLocation.point
         floor = startLocation.floor
         sql = """
@@ -127,7 +132,7 @@ class SQLTransformer:
         return sql, params
 
     # Helper function for specifying feature types and room descriptions in SQL
-    def get_attribute_sql(feature_type_list, room_description_list):
+    def get_attribute_sql(self, feature_type_list, room_description_list):
         
         sql = ""
 
